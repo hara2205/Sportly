@@ -9,7 +9,11 @@ Seminarski rad iz Razvoja softvera II za 2025/26. Sportly povezuje korisnike koj
 
 ## Kontrolna lista za razvoj i predaju
 
-- [ ] Potvrditi odobrenje prijave na DL-u prije početka implementacije.
+- [x] Tema je uslovno odobrena.
+- [ ] U prijavi povezati stavke sadržaja s poglavljima i provjeriti svaki link.
+- [ ] Uskladiti poglavlja, prototipe i numeraciju slika s tokom korištenja aplikacije. Prvo prikazati pretragu i filtriranje, zatim detalje terena i rezervaciju.
+- [ ] Nakon zadnjeg prototipa dodati zaključak o tome kako rezervacija korisnika utiče na raspored i rad administratora.
+- [ ] Uz završeni rad predati ažuriranu prijavu.
 - [ ] Provjeriti da model ima najmanje 10 poslovnih tabela bez referentnih tabela.
 - [ ] Odvojiti RabbitMQ worker u zaseban Docker servis. Provjeriti pokretanje kroz Docker Compose.
 - [ ] Testirati autorizaciju po ulogama i vlasništvu, paginaciju i automatsko osvježavanje obavijesti.
