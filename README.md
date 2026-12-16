@@ -21,3 +21,7 @@ Seminarski rad iz Razvoja softvera II za 2025/26. Sportly povezuje korisnike koj
 - [ ] Dokumentovati algoritam preporuke i provjeriti sve funkcionalnosti iz prijave.
 - [ ] Objaviti izvorni kod bez tajni. Buildove predati kroz GitHub Release. Za finalnu predaju uključiti Immutable Releases prije objave.
 - [ ] Na DLWMS predati link na tačan release. Nakon roka ne mijenjati repozitorij ni release.
+
+## Baza podataka
+
+[Projekt baze 220378](Documentation/Baza.md) · [ER dijagram](Documentation/ER.md) · [SQL shema](Documentation/220378.sql)
