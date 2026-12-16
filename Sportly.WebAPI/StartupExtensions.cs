@@ -24,6 +24,10 @@ public static class StartupExtensions
         services.AddScoped<CourtService>();
         services.AddScoped<GalleryService>();
         services.AddScoped<ScheduleService>();
+        services.AddScoped<BookingService>();
+        services.AddScoped<BookingQueries>();
+        services.AddScoped<BookingExpiry>();
+        services.AddHostedService<ReservationTimer>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new GalleryPaths(
             Path.Combine(builder.Environment.ContentRootPath, "App_Data", "courts"),

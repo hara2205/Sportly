@@ -129,3 +129,24 @@ Pokrenuti `dotnet test Sportly.sln` za HTTP integracijske testove nad EF InMemor
 8. GET /api/Courts/{courtId}/slots?date=2027-01-11&pageSize=25 vraća lokalni dan. Klijent prikazuje Available zeleno, Occupied crveno i Disabled sivo. LocalStart uključuje UTC pomak. Pri promjeni sata dan ima 23 ili 25 sati. Za stvarno rezervisanje potrebno je ponovo provjeriti dostupnost u transakciji.
 
 Primjeri datuma služe za prikaz formata. Odabrati datum unutar stvarno generisanog perioda. Izmjene u ovoj fazi ne zahtijevaju novu migraciju.
+
+## Rezervacije
+
+Sve rute počinju sa /api/Bookings. U Swaggeru se prijaviti kao mobile i poslati JWT preko Authorize. U /api/Courts/{courtId}/slots odabrati slobodan termin barem dva dana unaprijed. Za provjeru gotovinskog toka poslati POST /api/Bookings s tijelom `{"timeSlotId":123,"methodId":2}`, uz stvarni ID termina. Za PayPal je methodId 1. API izračunava iznos u EUR iz tarife i preuzima korisnika iz JWT-a. Odgovor sadrži allowedActions za trenutno prijavljenu osobu.
+
+| Metoda i nastavak rute | Ko može pristupiti | Ponašanje |
+|---|---|---|
+| GET / | Klijent vidi svoje, administrator sve | Filteri statusId, courtId, centerId, client, query, from i through. Datumi predstavljaju lokalne dane termina u Sarajevu. |
+| GET /{id} i GET /{id}/history | Vlasnik i administrator | Detalji i paginirani dnevnik događaja s razlogom, vremenom i osobom. |
+| POST /{id}/confirm | Administrator | Potvrđuje zahtjev za gotovinsko plaćanje. |
+| POST /{id}/reject | Administrator | Samo Pending. Obavezan JSON s poljem reason. Nastaje zapis o odbijanju i poruka za naknadnu isporuku. |
+| POST /{id}/cash | Administrator | Evidentira stvarno primljenu gotovinu jednom za potvrđenu rezervaciju. |
+| POST /{id}/cancel | Vlasnik ili administrator | Klijent šalje {} ili razlog do tačno 24 sata prije početka. Administrator mora navesti razlog i može otkazati prije početka. |
+| POST /{id}/complete | Administrator | Samo naplaćena rezervacija nakon isteka punog sata termina. |
+| POST /{id}/review | Vlasnik | Jednom nakon završetka. Primjer je `{"rating":5,"body":"Uredan teren."}`. |
+
+Stanja se mijenjaju preko BaseBookingState i izvedenih klasa u Sportly.Services/BookingStateMachine. Odbijanje, istek i otkazivanje vode u Cancelled, a historija razlikuje razloge. Nema fizičkog brisanja rezervacija. Jedan klijent ne može u isto vrijeme zauzeti dva terena.
+
+PayPal zadržava termin najviše 15 minuta, gotovinski zahtjev do početka termina. API provjerava istek svakih 30 sekundi i prije novog zauzimanja. Na SQL Serveru kreiranje koristi transakciju, zaključavanje reda termina i postojeći filtrirani jedinstveni indeks. Istekla rezervacija ostaje u historiji.
+
+Ova faza zapisuje notifikacije i poruke u OutboxMessage. Isporuka preko RabbitMQ-a, e-mail o odbijanju, stvarna PayPal naplata i izvršenje povrata su zasebne integracije. Za plaćenu rezervaciju otkazivanje evidentira zahtjev Pending prema Payment.Amount. Status Pending nije potvrda da je novac vraćen.

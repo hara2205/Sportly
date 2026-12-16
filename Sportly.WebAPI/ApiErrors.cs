@@ -15,6 +15,8 @@ public sealed class ApiErrors(RequestDelegate next, ILogger<ApiErrors> logger)
             var (status, message) = ex switch
             {
                 BusinessException b => (b.Status, b.Message),
+                SqlException { Number: 1205 } or DbUpdateException { InnerException: SqlException { Number: 1205 } } =>
+                    (409, "Istovremena izmjena. Osvježite prikaz i pokušajte ponovo."),
                 DbUpdateConcurrencyException => (409, "Zapis je izmijenjen. Osvježite prikaz."),
                 DbUpdateException { InnerException: SqlException { Number: 547 } } =>
                     (409, "Provjerite povezane podatke. Zapis u upotrebi nije moguće obrisati."),

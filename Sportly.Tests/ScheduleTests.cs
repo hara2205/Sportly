@@ -13,7 +13,8 @@ public sealed partial class ApiTests
     private const string Root = "/api/Courts/1/";
     private sealed class ScheduleClock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => new(2027,1,1,12,0,0,TimeSpan.Zero);
+        public DateTimeOffset Now { get; set; } = new(2027,1,1,12,0,0,TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     private Task<HttpResponseMessage> Plan(int day, params (int Start, int End, decimal Price)[] bands) =>
