@@ -31,6 +31,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
+    app.MapSandboxReturns();
     app.UseSwagger();
     app.UseSwaggerUI();
 }

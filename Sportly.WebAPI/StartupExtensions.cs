@@ -26,7 +26,9 @@ public static class StartupExtensions
         services.AddScoped<GalleryService>();
         services.AddScoped<ScheduleService>();
         services.AddScoped<BookingService>();
-        services.AddSingleton(builder.Configuration.GetSection("PayPal").Get<SandboxOptions>() ?? new SandboxOptions());
+        var sandbox = builder.Configuration.GetSection("PayPal").Get<SandboxOptions>() ?? new SandboxOptions();
+        sandbox.LocalDevelopment = builder.Environment.IsDevelopment();
+        services.AddSingleton(sandbox);
         services.AddHttpClient<SandboxGateway>(client => client.Timeout = TimeSpan.FromSeconds(20))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<PaymentService>();

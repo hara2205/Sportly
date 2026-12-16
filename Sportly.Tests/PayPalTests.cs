@@ -211,4 +211,30 @@ public sealed partial class ApiTests
         Assert.Equal(0,paypal.Orders);
         Assert.Equal(0,paypal.Captures);
     }
+
+    [Fact]
+    public async Task SandboxReturnsDoNotProcessPaymentsOrReflectQueryData()
+    {
+        foreach (var route in new[] { "return", "cancel" })
+        {
+            var response = await client.GetAsync("/paypal/"+route+"?token=UNTRUSTED123&PayerID=EXAMPLE");
+            Assert.Equal(OK, response.StatusCode);
+            Assert.True(response.Headers.CacheControl!.NoStore);
+            Assert.DoesNotContain("UNTRUSTED123", await response.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(0, paypal.Captures);
+        Assert.Equal(0, paypal.Refunds);
+    }
+
+    [Theory]
+    [InlineData(false, "http://localhost:5000/paypal/return", false)]
+    [InlineData(true, "http://localhost:5000/paypal/return", true)]
+    [InlineData(true, "http://localhost:5000/paypal/cancel", false)]
+    [InlineData(true, "http://example.invalid/paypal/return", false)]
+    public void OnlyKnownDevelopmentRoutesAcceptHttp(bool development, string url, bool ready)
+    {
+        var settings = new SandboxOptions { ClientId = "test", Secret = "test", LocalDevelopment = development,
+            ReturnUrl = url, CancelUrl = "http://localhost:5000/paypal/cancel" };
+        Assert.Equal(ready, settings.CheckoutReady);
+    }
 }

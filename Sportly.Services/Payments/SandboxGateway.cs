@@ -14,7 +14,10 @@ public sealed class SandboxOptions
     public string ReturnUrl { get; init; } = "";
     public string CancelUrl { get; init; } = "";
     public bool Enabled => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(Secret);
-    public bool CheckoutReady => Enabled && IsHttps(ReturnUrl) && IsHttps(CancelUrl) && ReturnUrl != CancelUrl;
+    public bool LocalDevelopment { get; set; }
+    public bool CheckoutReady => Enabled && ((IsHttps(ReturnUrl) && IsHttps(CancelUrl) && ReturnUrl != CancelUrl)
+        || (LocalDevelopment && ReturnUrl == "http://localhost:5000/paypal/return"
+            && CancelUrl == "http://localhost:5000/paypal/cancel"));
     private static bool IsHttps(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri)
         && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0;
 }
@@ -31,7 +34,7 @@ public sealed class SandboxGateway(HttpClient http, SandboxOptions options)
     public void RequireSetup(bool checkout = false)
     {
         if (!options.Enabled || (checkout && !options.CheckoutReady))
-            throw new BusinessException("Podesite PayPal Sandbox podatke i HTTPS povratne adrese.", 503);
+            throw new BusinessException("Podesite PayPal Sandbox podatke i povratne adrese.", 503);
     }
 
     private static string Id(string? id) =>
