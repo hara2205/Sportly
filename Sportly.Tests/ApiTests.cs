@@ -46,6 +46,7 @@ public sealed partial class ApiTests : IDisposable
                 services.RemoveAll<DbContextOptions<SportlyContext>>();
                 services.AddDbContext<SportlyContext>(o => o.UseInMemoryDatabase(name));
                 services.AddSingleton<IRecoveryMail>(mail);
+                services.AddSingleton<TimeProvider>(new ScheduleClock());
             });
         });
         client = app.CreateClient();

@@ -105,3 +105,27 @@ Liste podržavaju query, page od 1, pageSize od 1 do 100 i includeTotalCount. De
 Za oporavak lozinke podesiti SMTP server, port, STARTTLS i pošiljaoca te po potrebi korisničko ime i lozinku. Bez SMTP konfiguracije API vraća 503. Testne adrese example.invalid ne primaju poruke. Za provjeru stvarne dostave koristiti vlastitu testnu adresu. Kod se ne vraća u odgovoru.
 
 Pokrenuti `dotnet test Sportly.sln` za HTTP integracijske testove nad EF InMemory bazom i testnim poštanskim servisom. SQL Server ograničenja i stvarna dostava poruka provjeravaju se zasebno.
+
+## Centri, tereni i raspored
+
+1. Administrator kreira centar kroz POST /api/Centers s poljima cityId, name, address i active. Teren se unosi kroz POST /api/Courts s poljima centerId, sportId, name, description i active postavljenim na false.
+2. Za odabrani teren koristiti prefiks /api/Courts/{courtId}. POST photos prima multipart polje file s JPEG ili PNG slikom do 5 MB. Prva slika je glavna. PUT photos/{id}/primary mijenja izbor. GET photos vraća listu, GET photos/{id}?thumbnail=true umanjenu sliku, a DELETE photos/{id} briše sliku. Uploadi se čuvaju u Sportly.WebAPI/App_Data/courts izvan javnog foldera. Za Docker osigurati trajan volumen za ovu putanju.
+3. PUT amenities prima cijeli skup sadržaja, npr. `{"amenityIds":[1,2]}`. Prazan niz uklanja sve veze. GET amenities i GET reviews vraćaju paginirane liste.
+4. PUT schedule/1 postavlja ponedjeljak, a schedule/7 nedjelju. Primjer rasporeda s pauzom slijedi ispod. Cijene su u EUR po satu, krajnji sat nije uključen. Uzastopne satnice spajaju se u radni interval. Prazan niz zatvara dan. Prvi raspored vrijedi od danas, izmjena postojeće tarife od sutra po vremenu u Sarajevu. GET hours vraća zadnji uneseni sedmični plan. GET rates?on=2027-01-11 vraća tarife važeće odabranog datuma. Obje liste podržavaju isoDay.
+
+```json
+{
+  "bands": [
+    {"fromHour": 8, "toHour": 12, "hourlyPrice": 15},
+    {"fromHour": 14, "toHour": 17, "hourlyPrice": 20},
+    {"fromHour": 17, "toHour": 22, "hourlyPrice": 25}
+  ]
+}
+```
+
+5. POST slots/generate prima datume from i through u formatu YYYY-MM-DD. Granice su uključene, najviše 90 dana po zahtjevu unutar naredne godine. Nakon proširenja satnice ponoviti generisanje. Postojeći termini se preskaču, uključujući ručno isključene. PUT slots/{id} prima `{"enabled":false}` ili true. Postojeća ugovorena cijena ostaje na rezervaciji. Zatvaranje rezervisanog termina vraća 409.
+6. Nakon dodavanja glavne slike PUT /api/Courts/{courtId} s potpunim podacima i active postavljenim na true objavljuje teren. DELETE deaktivira teren ili centar. Klijent vidi samo aktivne terene aktivnih centara.
+7. GET /api/Courts podržava query, cityId, centerId, sportId, maxPrice, minRating i paginaciju. PriceFrom je najniža važeća satnica. Prosjek se računa iz recenzija završenih rezervacija. Za preporuke klijent šalje izabrane filtere kao JSON na POST /api/Courts/search jednom pri potvrdi pretrage. Za sljedeće stranice koristiti GET s istim filterima.
+8. GET /api/Courts/{courtId}/slots?date=2027-01-11&pageSize=25 vraća lokalni dan. Klijent prikazuje Available zeleno, Occupied crveno i Disabled sivo. LocalStart uključuje UTC pomak. Pri promjeni sata dan ima 23 ili 25 sati. Za stvarno rezervisanje potrebno je ponovo provjeriti dostupnost u transakciji.
+
+Primjeri datuma služe za prikaz formata. Odabrati datum unutar stvarno generisanog perioda. Izmjene u ovoj fazi ne zahtijevaju novu migraciju.

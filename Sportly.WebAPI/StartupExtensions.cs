@@ -23,6 +23,8 @@ public static class StartupExtensions
         services.AddScoped<CenterService>();
         services.AddScoped<CourtService>();
         services.AddScoped<GalleryService>();
+        services.AddScoped<ScheduleService>();
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new GalleryPaths(
             Path.Combine(builder.Environment.ContentRootPath, "App_Data", "courts"),
             Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "demo")));
