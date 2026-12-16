@@ -20,7 +20,7 @@ public sealed partial class ApiTests
     {
         public bool Enabled;
         public int Orders, Captures, Refunds;
-        public bool Approved, WrongAmount, PendingRefund, LoseReply;
+        public bool Blocked, Approved, WrongAmount, PendingRefund, LoseReply;
         public Action? OnCapture;
         private string? custom;
         public string? Currency;
@@ -52,6 +52,10 @@ public sealed partial class ApiTests
                 case "/v2/checkout/orders/ORDER123": break;
                 case "/v2/checkout/orders/ORDER123/capture":
                     Assert.True(Approved);
+                    if (Blocked) return new HttpResponseMessage(UnprocessableEntity)
+                    {
+                        Content = JsonContent.Create(new { details = new[] { new { issue = "COMPLIANCE_VIOLATION" } } })
+                    };
                     captured = true;
                     Captures++;
                     OnCapture?.Invoke();
@@ -236,5 +240,23 @@ public sealed partial class ApiTests
         var settings = new SandboxOptions { ClientId = "test", Secret = "test", LocalDevelopment = development,
             ReturnUrl = url, CancelUrl = "http://localhost:5000/paypal/cancel" };
         Assert.Equal(ready, settings.CheckoutReady);
+    }
+
+    [Fact]
+    public async Task ExplicitComplianceBlockDoesNotQueueACaptureOrRefund()
+    {
+        var path = await StartPayPal();
+        paypal.Approved = true;
+        paypal.Blocked = true;
+        var response = await client.PostAsync(path+"/paypal/capture",null);
+        Assert.Equal(UnprocessableEntity,response.StatusCode);
+        Assert.Contains("COMPLIANCE_VIOLATION",await response.Content.ReadAsStringAsync());
+        var status = await client.GetFromJsonAsync<SettlementDto>(path);
+        Assert.Equal(PaymentStates.Failed,status!.PaymentStatusId);
+        Assert.Null(status.TransactionId);
+        Assert.Null(status.RefundStatusId);
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SportlyContext>();
+        Assert.Null((await db.Payments.SingleAsync()).NextCheckUtc);
     }
 }

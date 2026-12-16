@@ -79,7 +79,25 @@ public sealed class PaymentService(SportlyContext db, BookingQueries queries, Sa
             // Persist the recovery check before sending a potentially irreversible request.
             payment.NextCheckUtc = Now.AddMinutes(1);
             await db.SaveChangesAsync(ct);
-            order = await gateway.CaptureAsync(order.Id,payment.RequestKey,payment.Amount,ct);
+            try
+            {
+                order = await gateway.CaptureAsync(order.Id,payment.RequestKey,payment.Amount,ct);
+            }
+            catch (CaptureBlockedException)
+            {
+                var verified = await gateway.ReadAsync(order.Id,payment.RequestKey,payment.Amount,ct);
+                if (verified.CaptureId != null)
+                    await ApplyCaptureAsync(payment.Id,verified,ct);
+                else
+                {
+                    payment.NextCheckUtc = null;
+                    payment.StatusId = PaymentStates.Failed;
+                    db.Record(booking,booking.StatusId,null,Now,"PayPalFailed",
+                        "PayPal je odbio naplatu (COMPLIANCE_VIOLATION).");
+                    await db.SaveChangesAsync(ct);
+                }
+                throw;
+            }
         }
         await ApplyCaptureAsync(payment.Id, order, ct);
         return await StatusAsync(id,ct);

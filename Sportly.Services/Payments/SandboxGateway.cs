@@ -25,6 +25,9 @@ public sealed class SandboxOptions
 public record SandboxOrder(string Id, string Status, string? ApprovalUrl, string? CaptureId, string? CaptureStatus);
 public record SandboxRefund(string Id, string Status);
 
+internal sealed class CaptureBlockedException() : BusinessException(
+    "PayPal je odbio naplatu (COMPLIANCE_VIOLATION). Obratite se PayPal podršci.", 422);
+
 public sealed class SandboxGateway(HttpClient http, SandboxOptions options)
 {
     public const string Currency = "EUR";
@@ -59,6 +62,15 @@ public sealed class SandboxGateway(HttpClient http, SandboxOptions options)
         try
         {
             using var response = await http.SendAsync(request, ct);
+            if ((int)response.StatusCode == 422 && request.RequestUri!.AbsolutePath.EndsWith("/capture", StringComparison.Ordinal))
+            {
+                var error = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+                if (error.ValueKind == JsonValueKind.Object && error.TryGetProperty("details", out var details)
+                    && details.ValueKind == JsonValueKind.Array && details.EnumerateArray().Any(d =>
+                        d.ValueKind == JsonValueKind.Object && d.TryGetProperty("issue", out var issue)
+                        && issue.ValueKind == JsonValueKind.String && issue.GetString() == "COMPLIANCE_VIOLATION"))
+                    throw new CaptureBlockedException();
+            }
             if (!response.IsSuccessStatusCode)
                 throw new BusinessException($"PayPal Sandbox nije potvrdio zahtjev (HTTP {(int)response.StatusCode}).", 502);
             return await response.Content.ReadFromJsonAsync<JsonElement>(ct);
