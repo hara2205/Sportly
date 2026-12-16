@@ -83,10 +83,10 @@ GO
 
 CREATE TABLE [User] (
     [Id] int NOT NULL IDENTITY,
+    [SecurityStamp] uniqueidentifier NOT NULL DEFAULT (NEWID()),
     [RoleId] int NOT NULL,
     [Username] nvarchar(60) NOT NULL,
     [Email] nvarchar(254) NOT NULL,
-    [SecurityStamp] uniqueidentifier NOT NULL DEFAULT (NEWID()),
     [PasswordHash] nvarchar(512) NOT NULL,
     [FirstName] nvarchar(80) NOT NULL,
     [LastName] nvarchar(80) NOT NULL,
@@ -304,12 +304,14 @@ CREATE TABLE [Payment] (
     [Id] int NOT NULL IDENTITY,
     [BookingId] int NOT NULL,
     [StatusId] int NOT NULL,
+    [RequestKey] uniqueidentifier NOT NULL DEFAULT (NEWID()),
     [OrderId] nvarchar(128) NULL,
     [TransactionId] nvarchar(128) NULL,
     [Amount] decimal(12,2) NOT NULL,
     [CreatedUtc] datetime2 NOT NULL,
     [PaidUtc] datetime2 NULL,
     [RecordedById] int NULL,
+    [NextCheckUtc] datetime2 NULL,
     [Version] rowversion NOT NULL,
     CONSTRAINT [PK_Payment] PRIMARY KEY ([Id]),
     CONSTRAINT [CK_Payment] CHECK (Amount>0 AND ((StatusId=2 AND PaidUtc IS NOT NULL AND PaidUtc>=CreatedUtc) OR (StatusId<>2 AND PaidUtc IS NULL))),
@@ -345,6 +347,7 @@ CREATE TABLE [Refund] (
     [Reason] nvarchar(500) NOT NULL,
     [RequestedUtc] datetime2 NOT NULL,
     [RefundedUtc] datetime2 NULL,
+    [NextCheckUtc] datetime2 NULL,
     [Version] rowversion NOT NULL,
     CONSTRAINT [PK_Refund] PRIMARY KEY ([Id]),
     CONSTRAINT [CK_Refund] CHECK (Amount>0 AND ((StatusId=2 AND RefundedUtc IS NOT NULL AND RefundedUtc>=RequestedUtc) OR (StatusId<>2 AND RefundedUtc IS NULL))),
@@ -512,6 +515,10 @@ CREATE UNIQUE INDEX [IX_Payment_BookingId] ON [Payment] ([BookingId]) WHERE [Sta
 GO
 
 
+CREATE INDEX [IX_Payment_NextCheckUtc] ON [Payment] ([NextCheckUtc]);
+GO
+
+
 CREATE UNIQUE INDEX [IX_Payment_OrderId] ON [Payment] ([OrderId]) WHERE [OrderId] IS NOT NULL;
 GO
 
@@ -521,6 +528,10 @@ GO
 
 
 CREATE INDEX [IX_Payment_RecordedById] ON [Payment] ([RecordedById]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_Payment_RequestKey] ON [Payment] ([RequestKey]);
 GO
 
 
@@ -549,6 +560,10 @@ GO
 
 
 CREATE UNIQUE INDEX [IX_Rate_CourtId_IsoDay_ValidFrom_StartMinute] ON [Rate] ([CourtId], [IsoDay], [ValidFrom], [StartMinute]);
+GO
+
+
+CREATE INDEX [IX_Refund_NextCheckUtc] ON [Refund] ([NextCheckUtc]);
 GO
 
 

@@ -85,6 +85,7 @@ public sealed class BookingService(SportlyContext db, BookingQueries queries, Bo
                     db.Add(new Refund { PaymentId = payment.Id, StatusId = RefundStates.Pending,
                         Amount = payment.Amount, RequestedById = actor.Id, RequestedUtc = now,
                         IsAutomatic = booking.MethodId == PaymentMethods.PayPal, RequestKey = Guid.NewGuid(),
+                        NextCheckUtc = booking.MethodId == PaymentMethods.PayPal ? now : null,
                         Reason = reason ?? "Otkazivanje na zahtjev klijenta" });
                     description += " Povrat je zatražen.";
                 }

@@ -67,7 +67,7 @@ Treća komanda primjenjuje EF migracije, zatim u transakciji puni praznu bazu 22
 | Desktop administrator | desktop | test |
 | Mobilni klijent | mobile | test |
 
-Nalozi su samo za razvoj. Prijava kroz API je dostupna. Flutter klijenti slijede. Lozinke u bazi su BCrypt hash vrijednosti. Testni podaci uključuju 12 terena, 7.560 satnih termina od 14 dana prije do 30 dana poslije inicijalizacije, 228 rezervacija, 216 pokušaja naplate, 12 povrata i 168 recenzija. Galerije koriste lokalne SVG ilustracije. Podaci s prefiksom DEMO predstavljaju historiju za testiranje izvještaja i ne smiju se slati PayPal servisu. Stvarna sandbox integracija slijedi u modulu plaćanja.
+Nalozi su samo za razvoj. Prijava kroz API je dostupna. Flutter klijenti slijede. Lozinke u bazi su BCrypt hash vrijednosti. Testni podaci uključuju 12 terena, 7.560 satnih termina od 14 dana prije do 30 dana poslije inicijalizacije, 228 rezervacija, 216 pokušaja naplate, 12 povrata i 168 recenzija. Galerije koriste lokalne SVG ilustracije. Podaci s prefiksom DEMO predstavljaju historiju za testiranje izvještaja i ne smiju se slati PayPal servisu. Za Sandbox kreirati novu rezervaciju prema uputama niže.
 
 Worker je početni .NET host bez RabbitMQ potrošača. Pokreće se zasebno komandom `dotnet run --project Sportly.Worker`.
 
@@ -149,4 +149,18 @@ Stanja se mijenjaju preko BaseBookingState i izvedenih klasa u Sportly.Services/
 
 PayPal zadržava termin najviše 15 minuta, gotovinski zahtjev do početka termina. API provjerava istek svakih 30 sekundi i prije novog zauzimanja. Na SQL Serveru kreiranje koristi transakciju, zaključavanje reda termina i postojeći filtrirani jedinstveni indeks. Istekla rezervacija ostaje u historiji.
 
-Ova faza zapisuje notifikacije i poruke u OutboxMessage. Isporuka preko RabbitMQ-a, e-mail o odbijanju, stvarna PayPal naplata i izvršenje povrata su zasebne integracije. Za plaćenu rezervaciju otkazivanje evidentira zahtjev Pending prema Payment.Amount. Status Pending nije potvrda da je novac vraćen.
+Ova faza zapisuje notifikacije i poruke u OutboxMessage. Isporuka preko RabbitMQ-a i e-mail o odbijanju slijede zasebno. Za plaćenu rezervaciju otkazivanje evidentira zahtjev Pending prema Payment.Amount. Status Pending nije potvrda da je novac vraćen.
+
+## PayPal Sandbox i povrati
+
+API se povezuje isključivo na api-m.sandbox.paypal.com. Koristi [PayPal OAuth](https://developer.paypal.com/api/rest/authentication/), [Orders v2](https://developer.paypal.com/api/orders/v2) i [Payments v2](https://developer.paypal.com/api/payments/v2). Nema simulirane uspješne naplate u API-ju. Testni HTTP odgovori nalaze se samo u Sportly.Tests.
+
+1. Nakon ažuriranja zaustaviti prethodni API. U razvojnom okruženju pokrenuti `dotnet run --project Sportly.WebAPI --launch-profile Sportly -- --init-demo`. Migracija SandboxReconciliation dodaje jedinstveni ključ pokušaja plaćanja i termine ponovnih provjera. Postojeći demo podaci ostaju sačuvani.
+2. U [PayPal Developer Dashboardu](https://developer.paypal.com/dashboard/applications/sandbox) odabrati Sandbox REST aplikaciju prodavca. U privatnom Sportly.WebAPI/.env postaviti PayPal__ClientId i PayPal__Secret. Za PayPal__ReturnUrl i PayPal__CancelUrl unijeti dvije različite HTTPS adrese pod vlastitom kontrolom. U Flutter fazi povezati ih s povratkom u aplikaciju. Ni tajni ključ ni OAuth token ne šalju se mobilnom klijentu.
+3. Pokrenuti API. Bez konfiguracije novi checkout vraća 503. Za test odabrati slobodan termin više od 24 sata unaprijed i kao klijent kreirati novu rezervaciju s methodId 1. Koristiti ID rezervacije, a ne termina. Primjeri putanja koriste prefiks /api/Bookings/{id}/payment.
+4. POST paypal/order bez tijela kreira ili dohvaća narudžbu. U Swagger provjeri otvoriti approvalUrl i odobriti kupovinu zasebnim Sandbox računom kupca. Povratak na URL nije dokaz plaćanja.
+5. POST paypal/capture bez tijela provjerava narudžbu na serveru. API koristi sačuvani ID, iznos i EUR, provjerava custom_id te rezultat naplate. Tek završena naplata potvrđuje rezervaciju. GET na osnovnoj putanji vraća stanje uplate i povrata. Ponavljanje potvrđene naplate ne kreira novu uplatu.
+6. Otkazati kroz POST /api/Bookings/{id}/cancel. Za naplaćenu PayPal rezervaciju API automatski zakazuje puni povrat. Dok je API aktivan i konfigurisan, provjerava red svakih 30 sekundi. POST paypal/refund omogućava administratoru obradu postojećeg zahtjeva. POST cash/refund služi isključivo za evidenciju već izvršenog ručnog povrata gotovine.
+7. Povrat je završen tek uz refundStatusId 2. Vrijednost 1 označava obradu, a 3 neuspjeh. Provjeriti identifikator i iznos povrata u Sandbox računu. Ako je uplata potvrđena nakon isteka, termin ostaje slobodan za nove rezervacije i kreira se zahtjev za povrat.
+
+Ponovljeni mrežni zahtjevi koriste stabilne [PayPal-Request-Id ključeve](https://developer.paypal.com/api/rest/reference/idempotency/). Nakon izgubljenog odgovora na capture pozadinska provjera samo čita stanje narudžbe. Mrežni pozivi ne drže SQL transakciju otvorenom. Za testove bez vanjskog prometa pokrenuti `dotnet test Sportly.Tests -c Release --filter FullyQualifiedName~ApiTests`. Za završnu provjeru potrebna je transakcija na Sandbox računima i povratak u mobilnu aplikaciju.

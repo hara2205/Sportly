@@ -135,6 +135,8 @@ erDiagram
         string Reason
     }
     Payment {
+        Guid RequestKey
+        DateTime NextCheckUtc
         int Id PK
         int BookingId FK
         int StatusId FK
@@ -147,6 +149,7 @@ erDiagram
         byteArray Version
     }
     Refund {
+        DateTime NextCheckUtc
         int Id PK
         int PaymentId FK
         int StatusId FK

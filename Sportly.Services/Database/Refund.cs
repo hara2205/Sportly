@@ -13,5 +13,6 @@ public sealed class Refund
     public required string Reason { get; set; }
     public DateTime RequestedUtc { get; set; }
     public DateTime? RefundedUtc { get; set; }
+    public DateTime? NextCheckUtc { get; set; }
     public byte[] Version { get; set; } = [];
 }

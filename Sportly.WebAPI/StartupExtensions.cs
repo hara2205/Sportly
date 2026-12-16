@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.OpenApi.Models;
 using Sportly.Services;
 using Sportly.Services.Catalog;
+using Sportly.Services.Payments;
 using Sportly.WebAPI.Security;
 
 namespace Sportly.WebAPI;
@@ -25,6 +26,12 @@ public static class StartupExtensions
         services.AddScoped<GalleryService>();
         services.AddScoped<ScheduleService>();
         services.AddScoped<BookingService>();
+        services.AddSingleton(builder.Configuration.GetSection("PayPal").Get<SandboxOptions>() ?? new SandboxOptions());
+        services.AddHttpClient<SandboxGateway>(client => client.Timeout = TimeSpan.FromSeconds(20))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<PaymentService>();
+        services.AddScoped<SettlementQueue>();
+        services.AddHostedService<SettlementTimer>();
         services.AddScoped<BookingQueries>();
         services.AddScoped<BookingExpiry>();
         services.AddHostedService<ReservationTimer>();

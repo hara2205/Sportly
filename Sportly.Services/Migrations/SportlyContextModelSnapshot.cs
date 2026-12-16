@@ -531,6 +531,9 @@ namespace Sportly.Services.Migrations
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("NextCheckUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("OrderId")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
@@ -540,6 +543,11 @@ namespace Sportly.Services.Migrations
 
                     b.Property<int?>("RecordedById")
                         .HasColumnType("int");
+
+                    b.Property<Guid>("RequestKey")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
 
                     b.Property<int>("StatusId")
                         .HasColumnType("int");
@@ -560,6 +568,8 @@ namespace Sportly.Services.Migrations
                         .IsUnique()
                         .HasFilter("[StatusId] IN (1,2)");
 
+                    b.HasIndex("NextCheckUtc");
+
                     b.HasIndex("OrderId")
                         .IsUnique()
                         .HasFilter("[OrderId] IS NOT NULL");
@@ -567,6 +577,9 @@ namespace Sportly.Services.Migrations
                     b.HasIndex("PaidUtc");
 
                     b.HasIndex("RecordedById");
+
+                    b.HasIndex("RequestKey")
+                        .IsUnique();
 
                     b.HasIndex("StatusId");
 
@@ -728,6 +741,9 @@ namespace Sportly.Services.Migrations
                     b.Property<bool>("IsAutomatic")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("NextCheckUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("PaymentId")
                         .HasColumnType("int");
 
@@ -762,6 +778,8 @@ namespace Sportly.Services.Migrations
                         .HasColumnType("rowversion");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NextCheckUtc");
 
                     b.HasIndex("PaymentId")
                         .IsUnique();

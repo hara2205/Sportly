@@ -241,6 +241,9 @@ public sealed class SportlyContext(DbContextOptions<SportlyContext> options) : D
         model.Entity<Payment>(e =>
         {
             e.ToTable("Payment");
+            e.Property(x => x.RequestKey).HasDefaultValueSql("NEWID()");
+            e.HasIndex(x => x.RequestKey).IsUnique();
+            e.HasIndex(x => x.NextCheckUtc);
             e.HasOne<Booking>().WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne<PaymentStatus>().WithMany().HasForeignKey(x => x.StatusId).OnDelete(DeleteBehavior.NoAction);
             e.Property(x => x.OrderId).HasMaxLength(128);
@@ -258,6 +261,7 @@ public sealed class SportlyContext(DbContextOptions<SportlyContext> options) : D
         model.Entity<Refund>(e =>
         {
             e.ToTable("Refund");
+            e.HasIndex(x => x.NextCheckUtc);
             e.HasOne<Payment>().WithOne().HasForeignKey<Refund>(x => x.PaymentId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne<RefundStatus>().WithMany().HasForeignKey(x => x.StatusId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.RequestedById).OnDelete(DeleteBehavior.NoAction);

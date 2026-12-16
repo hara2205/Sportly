@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sportly.Model;
 using Sportly.Services;
 using Sportly.Services.Database;
+using Sportly.Services.Payments;
 using Xunit;
 using static System.Net.HttpStatusCode;
 
@@ -46,6 +47,11 @@ public sealed partial class ApiTests : IDisposable
                 services.RemoveAll<DbContextOptions<SportlyContext>>();
                 services.AddDbContext<SportlyContext>(o => o.UseInMemoryDatabase(name));
                 services.AddSingleton<IRecoveryMail>(mail);
+                services.AddSingleton(new SandboxOptions());
+                services.AddScoped(_ => new SandboxGateway(new HttpClient(paypal, false),
+                    paypal.Enabled ? new SandboxOptions { ClientId = "test", Secret = "test",
+                        ReturnUrl = "https://example.invalid/approved", CancelUrl = "https://example.invalid/cancel" }
+                    : new SandboxOptions()));
                 services.AddSingleton<TimeProvider>(new ScheduleClock());
             });
         });
