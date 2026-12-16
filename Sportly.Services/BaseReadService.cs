@@ -22,16 +22,16 @@ public abstract class BaseReadService<TEntity,TDto,TSearch>(SportlyContext db, T
     protected virtual IOrderedQueryable<TEntity> Sort(IQueryable<TEntity> query) =>
         query.OrderByDescending(x => EF.Property<int>(x, "Id"));
 
+    protected virtual IQueryable<TDto> Project(IQueryable<TEntity> query) => query.ProjectToType<TDto>(Maps);
+
     public async Task<PageResult<TDto>> GetAllAsync(TSearch search, CancellationToken ct)
     {
         var query = Filter(Visible, search);
         int? count = search.IncludeTotalCount ? await query.CountAsync(ct) : null;
-        var items = await Sort(query).Skip((search.Page - 1) * search.PageSize).Take(search.PageSize)
-            .ProjectToType<TDto>(maps).ToListAsync(ct);
+        var items = await Project(Sort(query).Skip((search.Page - 1) * search.PageSize).Take(search.PageSize)).ToListAsync(ct);
         return new(items, search.Page, search.PageSize, count);
     }
 
     public async Task<TDto> GetByIdAsync(int id, CancellationToken ct) =>
-        await Visible.Where(x => EF.Property<int>(x, "Id") == id)
-            .ProjectToType<TDto>(maps).SingleOrDefaultAsync(ct) ?? throw new NotFoundException();
+        await Project(Visible.Where(x => EF.Property<int>(x, "Id") == id)).SingleOrDefaultAsync(ct) ?? throw new NotFoundException();
 }

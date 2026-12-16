@@ -15,7 +15,7 @@ using static System.Net.HttpStatusCode;
 
 namespace Sportly.Tests;
 
-public sealed class ApiTests : IDisposable
+public sealed partial class ApiTests : IDisposable
 {
     private sealed class TestMail : IRecoveryMail
     {

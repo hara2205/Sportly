@@ -20,6 +20,8 @@ public static class StartupExtensions
         services.AddScoped(typeof(LookupService<>));
         services.AddScoped<AccountService>();
         services.AddScoped<UserService>();
+        services.AddScoped<CenterService>();
+        services.AddScoped<CourtService>();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddSingleton<IRecoveryMail, RecoveryMail>();
         var issuer = new JwtIssuer(builder.Configuration);

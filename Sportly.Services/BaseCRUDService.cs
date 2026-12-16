@@ -29,14 +29,14 @@ public abstract class BaseCRUDService<TEntity,TDto,TSearch,TInsert,TUpdate>(Spor
         var entity = await CreateAsync(request, ct);
         Set.Add(entity);
         await Db.SaveChangesAsync(ct);
-        return entity.Adapt<TDto>(Maps);
+        return await GetByIdAsync(Db.Entry(entity).Property<int>("Id").CurrentValue, ct);
     }
     public async Task<TDto> UpdateAsync(int id, TUpdate request, CancellationToken ct)
     {
         var entity = await FindAsync(id, ct);
         await ApplyAsync(entity, request, ct);
         await Db.SaveChangesAsync(ct);
-        return entity.Adapt<TDto>(Maps);
+        return await GetByIdAsync(Db.Entry(entity).Property<int>("Id").CurrentValue, ct);
     }
     public async Task DeleteAsync(int id, CancellationToken ct)
     {

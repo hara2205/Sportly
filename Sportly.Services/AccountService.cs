@@ -8,7 +8,7 @@ using Crypt = BCrypt.Net.BCrypt;
 
 namespace Sportly.Services;
 
-public interface ICurrentUser { int Id { get; } }
+public interface ICurrentUser { bool IsAdmin { get; } int Id { get; } }
 public interface ITokenIssuer { (string Token, DateTime ExpiresUtc) Issue(User account, string role); }
 public interface IRecoveryMail { bool Ready { get; } Task SendAsync(string address, string code, CancellationToken ct); }
 

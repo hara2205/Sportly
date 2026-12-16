@@ -13,6 +13,7 @@ namespace Sportly.WebAPI.Security;
 
 public sealed class CurrentUser(IHttpContextAccessor accessor) : ICurrentUser
 {
+    public bool IsAdmin => accessor.HttpContext?.User.IsInRole(Sportly.Model.Roles.Admin) == true;
     public int Id => int.TryParse(accessor.HttpContext?.User.FindFirstValue("sub"), out int id)
         ? id : throw new BusinessException("Prijava je obavezna.", 401);
 }
