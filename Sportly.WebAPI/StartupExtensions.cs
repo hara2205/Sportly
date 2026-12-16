@@ -22,6 +22,10 @@ public static class StartupExtensions
         services.AddScoped<UserService>();
         services.AddScoped<CenterService>();
         services.AddScoped<CourtService>();
+        services.AddScoped<GalleryService>();
+        services.AddSingleton(new GalleryPaths(
+            Path.Combine(builder.Environment.ContentRootPath, "App_Data", "courts"),
+            Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "demo")));
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddSingleton<IRecoveryMail, RecoveryMail>();
         var issuer = new JwtIssuer(builder.Configuration);

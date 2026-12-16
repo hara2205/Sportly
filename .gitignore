@@ -17,3 +17,4 @@ build/
 *.zip
 *.exe
 *.user
+App_Data/

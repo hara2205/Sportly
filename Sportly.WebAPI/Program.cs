@@ -34,7 +34,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseStaticFiles();
 app.MapControllers();
 app.MapGet("/health", async (SportlyContext db) =>
     await db.Database.CanConnectAsync() ? Results.Ok() : Results.StatusCode(503)).RequireAuthorization();
