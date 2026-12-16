@@ -5,6 +5,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.21" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.21" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sportly.Model\Sportly.Model.csproj" />
+    <ProjectReference Include="..\Sportly.Common.Services\Sportly.Common.Services.csproj" />
   </ItemGroup>
 </Project>

@@ -49,7 +49,7 @@ U minimum računamo prvih 13. Čak i bez fotografija, radnog vremena i evidencij
 | 3.7, 4.3 | BookingEvent bilježi ko, kada, opis i prelaz. Odbijanje zahtijeva razlog i aktera. Notification čuva naslov, tekst, vrijeme i ReadUtc. | U istoj transakciji zapisuje događaj, notifikaciju i OutboxMessage. Zaseban worker obrađuje RabbitMQ poruke za e-mail odbijanja i podsjetnike. SignalR osvježava prikaz. |
 | 4.1, 4.4 | Naplate i povrati imaju zasebne iznose i datume. Termini postoje i bez rezervacije. | Agregira KPI i generiše dva PDF izvještaja po centru i periodu. |
 
-## Predložene odluke koje prijava ostavlja otvorenim
+## Dogovorena pravila i detalji modela
 
 - Jedan teren pripada jednom sportu. Administrator ima pregled svih centara iz § 4.3. Jedan korisnik ima jednu ulogu. Ako se uvede ograničenje po centru, dodati vezu administratora i centara prije izrade API-ja.
 - Jedna rezervacija obuhvata jedan puni sat. Kraj je početak plus 60 minuta. Radno vrijeme i tarife koriste ISO dan 1–7 i minute 0–1440, kraj je isključen. Interval preko ponoći dijeli se na dva dana. Lokalna zona je Europe/Sarajevo. UTC razlikuje ponovljene sate. Cijene su u jednoj valuti EUR. Za više valuta treba dodati valutu na tarifu, rezervaciju, uplatu i povrat.
@@ -80,5 +80,6 @@ Profil i teren koriste iste koordinate za sport, grad, cjenovni razred i ocjenu.
 ## Prije primjene migracije
 
 - Uskladiti SDK sa ostatkom solutiona. Model je provjeren na lokalnom .NET 8 i EF Core 8.0.21. Profesorov predložak koristi .NET 9. Baza treba nositi naziv 220378. SQL je pregled prazne sheme generisan iz EF modela, bez CREATE DATABASE. Koristiti migracije kao jedini put instalacije.
-- Trenutno su popunjeni sistemski statusi i metode. Plan za testne podatke je najmanje 3 grada, 4 sporta, 3 centra, 12 terena s galerijama, prošli i budući termini, sve kombinacije stanja, neuspjele naplate, povrati, pretrage, recenzije i notifikacije. Uključiti desktop i mobile račune prema uputama, jedan format hashiranja, hash reset tokena s istekom i jednokratnom upotrebom.
+- Migracija unosi statuse i metode. DemoData dodaje 3 grada, 4 sporta, 3 centra, 12 terena s galerijama, prošli i budući termini, sve kombinacije stanja, neuspjele naplate, povrati, pretrage, recenzije i notifikacije. Uključiti desktop i mobile račune prema uputama, jedan format hashiranja, hash reset tokena s istekom i jednokratnom upotrebom.
 - Na SQL Serveru testirati dvije istovremene rezervacije, ponovno zauzimanje nakon otkazivanja, dvostruku potvrdu, neusklađenu tarifu, ponovljen povrat, granice 24 sata i 23:59:59, ljetno računanje vremena i zabranu brisanja povezanih podataka.
+
