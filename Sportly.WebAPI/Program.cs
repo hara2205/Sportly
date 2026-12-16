@@ -1,10 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Sportly.Services.Database;
+using Sportly.WebAPI;
 
+DotNetEnv.Env.NoClobber().Load();
 var builder = WebApplication.CreateBuilder(args);
 var connection = builder.Configuration.GetConnectionString("Sportly")
-    ?? @"Server=(localdb)\MSSQLLocalDB;Database=220378;Integrated Security=True";
+    ?? throw new InvalidOperationException("Postavi ConnectionStrings__Sportly u Sportly.WebAPI/.env.");
 builder.Services.AddDbContext<SportlyContext>(o => o.UseSqlServer(connection));
+if (!args.Contains("--init-demo")) builder.AddSportlyApi();
 var app = builder.Build();
 if (args.Contains("--init-demo"))
 {
@@ -17,10 +20,24 @@ if (args.Contains("--init-demo"))
     await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
     await DemoData.PopulateEmptyAsync(db, DateTime.UtcNow);
     await tx.CommitAsync();
-    Console.WriteLine($"Tereni: {await db.Courts.CountAsync()}, termini: {await db.TimeSlots.CountAsync()}");
+    app.Logger.LogInformation("Tereni: {Courts}, termini: {Slots}", await db.Courts.CountAsync(), await db.TimeSlots.CountAsync());
     return;
 }
+app.UseMiddleware<ApiErrors>();
+app.UseRouting();
+app.UseCors();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.UseStaticFiles();
+app.MapControllers();
 app.MapGet("/health", async (SportlyContext db) =>
-    await db.Database.CanConnectAsync() ? Results.Ok() : Results.StatusCode(503));
+    await db.Database.CanConnectAsync() ? Results.Ok() : Results.StatusCode(503)).RequireAuthorization();
 await app.RunAsync();
+
+public partial class Program { }

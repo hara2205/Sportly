@@ -848,6 +848,7 @@ namespace Sportly.Services.Migrations
                         .HasColumnType("nvarchar(128)");
 
                     b.Property<DateTime?>("UsedUtc")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<int>("UserId")
@@ -1067,6 +1068,12 @@ namespace Sportly.Services.Migrations
 
                     b.Property<int>("RoleId")
                         .HasColumnType("int");
+
+                    b.Property<Guid>("SecurityStamp")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
 
                     b.Property<string>("Username")
                         .IsRequired()

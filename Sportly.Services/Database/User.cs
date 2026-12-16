@@ -3,6 +3,7 @@ namespace Sportly.Services.Database;
 public sealed class User
 {
     public int Id { get; set; }
+    public Guid SecurityStamp { get; set; } = Guid.NewGuid();
     public int RoleId { get; set; }
     public required string Username { get; set; }
     public required string Email { get; set; }

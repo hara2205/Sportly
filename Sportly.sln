@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sportly.WebAPI", "Sportly.W
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sportly.Worker", "Sportly.Worker\Sportly.Worker.csproj", "{9856749E-B76B-433F-AF22-80F1C9E1CABE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sportly.Tests", "Sportly.Tests\Sportly.Tests.csproj", "{2C715758-1ED3-4394-908F-0200E0443F48}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -42,5 +44,9 @@ Global
 		{9856749E-B76B-433F-AF22-80F1C9E1CABE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9856749E-B76B-433F-AF22-80F1C9E1CABE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9856749E-B76B-433F-AF22-80F1C9E1CABE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2C715758-1ED3-4394-908F-0200E0443F48}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2C715758-1ED3-4394-908F-0200E0443F48}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2C715758-1ED3-4394-908F-0200E0443F48}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2C715758-1ED3-4394-908F-0200E0443F48}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

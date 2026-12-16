@@ -122,6 +122,7 @@ public sealed class SportlyContext(DbContextOptions<SportlyContext> options) : D
         model.Entity<User>(e =>
         {
             e.ToTable("User");
+            e.Property(x => x.SecurityStamp).IsConcurrencyToken().HasDefaultValueSql("NEWID()");
             e.HasOne<Role>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.NoAction);
             e.Property(x => x.Username).HasMaxLength(60);
             e.Property(x => x.Email).HasMaxLength(254);
@@ -139,6 +140,7 @@ public sealed class SportlyContext(DbContextOptions<SportlyContext> options) : D
         model.Entity<ResetToken>(e =>
         {
             e.ToTable("ResetToken");
+            e.Property(x => x.UsedUtc).IsConcurrencyToken();
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
             e.Property(x => x.TokenHash).HasMaxLength(128);
             e.HasIndex(x => x.TokenHash).IsUnique();

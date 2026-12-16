@@ -86,6 +86,7 @@ CREATE TABLE [User] (
     [RoleId] int NOT NULL,
     [Username] nvarchar(60) NOT NULL,
     [Email] nvarchar(254) NOT NULL,
+    [SecurityStamp] uniqueidentifier NOT NULL DEFAULT (NEWID()),
     [PasswordHash] nvarchar(512) NOT NULL,
     [FirstName] nvarchar(80) NOT NULL,
     [LastName] nvarchar(80) NOT NULL,

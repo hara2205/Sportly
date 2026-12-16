@@ -43,6 +43,7 @@ erDiagram
         int RoleId FK
         string Username
         string Email
+        Guid SecurityStamp
         string PasswordHash
         string FirstName
         string LastName

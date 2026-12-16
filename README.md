@@ -34,7 +34,24 @@ Za trenutnu verziju potrebni su .NET 8 SDK, SQL Server i PowerShell. Otvoriti te
 $env:ConnectionStrings__Sportly = 'Server=.\SQLEXPRESS;Database=220378;Integrated Security=True;TrustServerCertificate=True'
 ```
 
-Za LocalDB preskočiti prethodnu komandu. Koristiti zasebnu razvojnu bazu bez postojećih poslovnih podataka.
+### Lokalna konfiguracija
+
+Pri prvom pokretanju iz korijena projekta napraviti privatni fajl iz predloška. Komande ostavljaju postojeći .env netaknutim. Za PowerShell 5 i 7 koristiti sljedeće.
+
+```powershell
+$path = Join-Path (Get-Location) 'Sportly.WebAPI/.env'
+if (-not (Test-Path -LiteralPath $path)) {
+    $bytes = New-Object byte[] 48
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    $template = Get-Content -Raw -LiteralPath "$path.example"
+    [IO.File]::WriteAllText($path, $template.Replace('Jwt__Key=', 'Jwt__Key=' + [Convert]::ToBase64String($bytes)))
+}
+```
+
+Prilagoditi ConnectionStrings__Sportly i SMTP vrijednosti u .env. Varijable procesa imaju prednost. Ne objavljivati .env. Ako se koristi dotnet ef direktno iz Sportly.Services, zadati ConnectionStrings__Sportly u sesiji. Za već kreiranu bazu 220378 ponoviti komandu s --init-demo radi nove migracije AccountSecurity. Ona dodaje SecurityStamp postojećim računima. Kreirani tereni i termini ostaju u bazi.
+
+Za LocalDB preskočiti postavku za SQLEXPRESS. Koristiti zasebnu razvojnu bazu bez postojećih poslovnih podataka.
 
 ```powershell
 dotnet restore Sportly.sln
@@ -43,13 +60,48 @@ dotnet run --project Sportly.WebAPI --launch-profile Sportly -- --init-demo
 dotnet run --project Sportly.WebAPI --launch-profile Sportly
 ```
 
-Treća komanda primjenjuje EF migracije, zatim u transakciji puni praznu bazu 220378 i završava proces. Ne pokretati ručno Documentation/220378.sql. Ako već postoje korisnici, centri ili gradovi, početni podaci se preskaču. Četvrta komanda pokreće API. Provjera dostupnosti baze je na http://localhost:5000/health.
+Treća komanda primjenjuje EF migracije, zatim u transakciji puni praznu bazu 220378 i završava proces. Ne pokretati ručno Documentation/220378.sql. Ako već postoje korisnici, centri ili gradovi, početni podaci se preskaču. Četvrta komanda pokreće API. Provjera baze na http://localhost:5000/health zahtijeva Bearer token.
 
 | Testni račun | Korisničko ime | Lozinka |
 |---|---|---|
 | Desktop administrator | desktop | test |
 | Mobilni klijent | mobile | test |
 
-Nalozi su samo za razvoj. Prijava kroz API i Flutter još nije implementirana. Lozinke u bazi su BCrypt hash vrijednosti. Testni podaci uključuju 12 terena, 7.560 satnih termina od 14 dana prije do 30 dana poslije inicijalizacije, 228 rezervacija, 216 pokušaja naplate, 12 povrata i 168 recenzija. Galerije koriste lokalne SVG ilustracije. Podaci s prefiksom DEMO predstavljaju historiju za testiranje izvještaja i ne smiju se slati PayPal servisu. Stvarna sandbox integracija slijedi u modulu plaćanja.
+Nalozi su samo za razvoj. Prijava kroz API je dostupna. Flutter klijenti slijede. Lozinke u bazi su BCrypt hash vrijednosti. Testni podaci uključuju 12 terena, 7.560 satnih termina od 14 dana prije do 30 dana poslije inicijalizacije, 228 rezervacija, 216 pokušaja naplate, 12 povrata i 168 recenzija. Galerije koriste lokalne SVG ilustracije. Podaci s prefiksom DEMO predstavljaju historiju za testiranje izvještaja i ne smiju se slati PayPal servisu. Stvarna sandbox integracija slijedi u modulu plaćanja.
 
 Worker je početni .NET host bez RabbitMQ potrošača. Pokreće se zasebno komandom `dotnet run --project Sportly.Worker`.
+
+## Provjera API-ja
+
+Swagger UI je u razvojnom okruženju na http://localhost:5000/swagger. Nakon pokretanja API-ja, u drugom PowerShell prozoru može se provjeriti prijava bez ispisa tokena.
+
+```powershell
+$api = 'http://localhost:5000/api'
+$body = @{username='mobile'; password='test'} | ConvertTo-Json
+$login = Invoke-RestMethod -Method Post -Uri "$api/auth/login" -Body $body -ContentType 'application/json'
+$headers = @{Authorization = "Bearer $($login.token)"}
+Invoke-RestMethod "$api/auth/me" -Headers $headers
+Invoke-RestMethod "$api/Cities?page=1&pageSize=10&includeTotalCount=true" -Headers $headers
+Invoke-RestMethod "$api/auth/logout" -Method Post -Headers $headers
+```
+
+U Swaggeru izvršiti POST /api/auth/login i u Authorize → Bearer unijeti samo vrijednost token. JWT traje 30 minuta. Odjava, promjena lozinke ili deaktivacija prekidaju sve sesije računa. Identitet za vlastiti profil dolazi iz JWT-a.
+
+| Ruta pod /api | Pristup i namjena |
+|---|---|
+| POST auth/register | Javno kreiranje klijenta. Nije dozvoljeno slati ulogu. |
+| POST auth/login | Korisničko ime i lozinka u JSON tijelu. |
+| POST auth/login/email | Početak prijave za oporavak. JSON s poljem email. Za poznat i nepoznat račun odgovor je 202 pri ispravnom SMTP-u. |
+| POST auth/reset-password | Zaglavlje X-Recovery-Code, tijelo s newPassword i confirmPassword. Kod vrijedi 15 minuta, jednom i samo za ovu rutu. |
+| GET i PUT auth/me | Vlastiti profil, ime, prezime i preferirani raspon cijena. |
+| PUT auth/password | currentPassword, newPassword i confirmPassword. |
+| POST auth/logout | Poništavanje sesija na serveru. |
+| Users | Administratorska pretraga, unos, izmjena i deaktivacija drugih korisnika. Filteri query, active, roleId. |
+| Cities, Sports, Amenities, BookingStatuses, PaymentStatuses, RefundStatuses, PaymentMethods | Čitanje uz prijavu. Pisanje samo za Admin. |
+| Roles | Samo Admin. Sistemske uloge su zaštićene. |
+
+Liste podržavaju query, page od 1, pageSize od 1 do 100 i includeTotalCount. Detalji, izmjena i brisanje koriste /{id}. Sistemski kodovi i ID vrijednosti imaju fiksno značenje. Dodatni statusi u šifarniku ne uvode nove poslovne prelaze.
+
+Za oporavak lozinke podesiti SMTP server, port, STARTTLS i pošiljaoca te po potrebi korisničko ime i lozinku. Bez SMTP konfiguracije API vraća 503. Testne adrese example.invalid ne primaju poruke. Za provjeru stvarne dostave koristiti vlastitu testnu adresu. Kod se ne vraća u odgovoru.
+
+Pokrenuti `dotnet test Sportly.sln` za HTTP integracijske testove nad EF InMemory bazom i testnim poštanskim servisom. SQL Server ograničenja i stvarna dostava poruka provjeravaju se zasebno.
