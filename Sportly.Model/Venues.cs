@@ -42,4 +42,12 @@ public record CenterDto(int Id, int CityId, string City, string Name, string Add
 public record CourtDto(int Id, int CenterId, string Center, int CityId, string City, int SportId,
     string Sport, string Name, string Description, bool Active, decimal? PriceFrom, double? AverageRating,
     int? PrimaryPhotoId);
-public record ReviewDto(int Id, string FirstName, int Rating, string? Body, DateTime CreatedUtc);
+public sealed class ReviewSearch : BaseSearchObject
+{
+    [Range(1, 5)] public int? Rating { get; set; }
+    public bool MineOnly { get; set; }
+}
+
+public record ReviewDto(int Id, string FirstName, int Rating, string? Body, DateTime CreatedUtc, bool IsMine);
+public record RatingCount(int Rating, int Count);
+public record RatingSummary(int TotalCount, double? AverageRating, IReadOnlyList<RatingCount> Distribution);

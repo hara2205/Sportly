@@ -193,3 +193,10 @@ Servis init primjenjuje migracije i puni praznu bazu, zatim treba završiti s ko
 4. API u posljednjih sat vremena prije potvrđenog termina jednom kreira podsjetnik. Obustava servisa uz zadržavanje podataka ide komandom `docker compose down`.
 
 [Personalizovane preporuke terena](recommender-dokumentacija.md)
+
+## Recenzije i ocjene terena
+
+- Klijent šalje `POST /api/Bookings/{id}/review` uz `{"rating":5,"body":"Uredan teren."}`. Ocjena je obavezan cijeli broj od 1 do 5. Komentar je opcionalan do 1.500 znakova. Razmaci bez teksta tretiraju se kao izostavljen komentar.
+- Akciju ponudi vlasniku završene rezervacije nakon isteka termina ako je među dozvoljenim akcijama dostupna Review. Svaka rezervacija može imati jednu recenziju. Ponovni pokušaj vraća HTTP 409.
+- Detalji terena koriste `GET /api/Courts/{id}/reviews`. Najnovije recenzije dolaze prve. Parametri su query za tekst komentara, rating za tačnu ocjenu, mineOnly za vlastite recenzije te page, pageSize i includeTotalCount. IsMine se određuje iz prijavljenog korisnika.
+- `GET /api/Courts/{id}/reviews/summary` vraća totalCount, averageRating i distribution za svih pet ocjena redom od 1 do 5. Pregled obuhvata sve recenzije završenih rezervacija tog terena bez obzira na filter liste. Ako je totalCount nula, averageRating je null i prikazuje se „Još nema ocjena“.

@@ -139,14 +139,32 @@ public sealed class CourtService(SportlyContext db, TypeAdapterConfig maps, ICur
             orderby a.Name, a.Id select new LookupDto { Id = a.Id, Name = a.Name }).PageAsync(page, ct);
     }
 
-    public async Task<PageResult<ReviewDto>> ReviewsAsync(int id, BaseSearchObject page, CancellationToken ct)
+    public async Task<RatingSummary> RatingSummaryAsync(int id, CancellationToken ct)
     {
         await Db.RequireCourtAsync(id, actor.IsAdmin, ct);
+        var counts = await Ratings().Where(r => r.CourtId == id)
+            .GroupBy(r => r.Value)
+            .Select(g => new { Rating = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Rating, x => x.Count, ct);
+
+        var distribution = Enumerable.Range(1, 5)
+            .Select(value => new RatingCount(value, counts.GetValueOrDefault(value))).ToArray();
+        int total = distribution.Sum(x => x.Count);
+        double? average = total == 0 ? null : distribution.Sum(x => (double)x.Rating * x.Count) / total;
+        return new(total, average, distribution);
+    }
+
+    public async Task<PageResult<ReviewDto>> ReviewsAsync(int id, ReviewSearch page, CancellationToken ct)
+    {
+        await Db.RequireCourtAsync(id, actor.IsAdmin, ct);
+        int userId = actor.Id;
         return await (from r in Db.Reviews join b in Db.Bookings on r.BookingId equals b.Id
             join s in Db.TimeSlots on b.TimeSlotId equals s.Id join u in Db.Users on b.UserId equals u.Id
             where s.CourtId == id && b.StatusId == BookingStates.Completed &&
+                (!page.MineOnly || b.UserId == userId) &&
+                (!page.Rating.HasValue || r.Rating == page.Rating) &&
                 (page.Query == null || (r.Body != null && r.Body.Contains(page.Query)))
             orderby r.CreatedUtc descending, r.Id descending
-            select new ReviewDto(r.Id, u.FirstName, r.Rating, r.Body, r.CreatedUtc)).PageAsync(page, ct);
+            select new ReviewDto(r.Id, u.FirstName, r.Rating, r.Body, r.CreatedUtc, b.UserId == userId)).PageAsync(page, ct);
     }
 }

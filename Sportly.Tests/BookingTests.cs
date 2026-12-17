@@ -73,6 +73,10 @@ public sealed partial class ApiTests
             BookingsUrl+"?statusId=3&centerId=1&client=client&from=2027-01-11&through=2027-01-11&includeTotalCount=true");
         Assert.Equal(1,page!.TotalCount);
         Assert.True(Assert.Single(page.Items).HasReview);
+        var summary = await client.GetFromJsonAsync<RatingSummary>(CourtReviews + "/summary");
+        Assert.Equal(2, summary!.TotalCount);
+        Assert.Equal(4.5, summary.AverageRating);
+        Assert.Equal(new[] { 0, 0, 0, 1, 1 }, summary.Distribution.Select(x => x.Count));
         Assert.Equal(5,(await client.GetFromJsonAsync<PageResult<BookingEventDto>>(path+"/history"))!.Items.Count);
     }
 

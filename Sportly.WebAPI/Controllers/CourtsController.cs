@@ -24,6 +24,10 @@ public sealed class CourtsController(CourtService service)
     }
 
     [HttpGet("{id:int}/reviews")]
-    public Task<PageResult<ReviewDto>> Reviews(int id, [FromQuery] BaseSearchObject page, CancellationToken ct) =>
+    public Task<PageResult<ReviewDto>> Reviews(int id, [FromQuery] ReviewSearch page, CancellationToken ct) =>
         service.ReviewsAsync(id, page, ct);
+
+    [HttpGet("{id:int}/reviews/summary")]
+    public Task<RatingSummary> RatingSummary(int id, CancellationToken ct) =>
+        service.RatingSummaryAsync(id, ct);
 }

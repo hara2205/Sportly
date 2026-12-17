@@ -99,7 +99,7 @@ public sealed class BookingService(SportlyContext db, BookingQueries queries, Bo
                 description = "Termin je završen.";
                 break;
             case ActionType.Review:
-                db.Add(new Review { BookingId = id, Rating = review!.Rating, Body = review.Body?.Trim(), CreatedUtc = now });
+                db.Add(new Review { BookingId = id, Rating = review!.Rating, Body = string.IsNullOrWhiteSpace(review.Body) ? null : review.Body.Trim(), CreatedUtc = now });
                 description = "Recenzija je objavljena.";
                 break;
             default: throw new BusinessException("Nepoznata radnja.");
