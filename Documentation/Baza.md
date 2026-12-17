@@ -72,7 +72,7 @@ Kalendar prvo isključuje prošle i onemogućene termine (sivo), zatim zauzete (
 
 ## Preporuke i izvještaji
 
-Profil i teren koriste iste koordinate za sport, grad, cjenovni razred i ocjenu. Profil agregira izabrane sportove, stvarne filtere, gradove i cijene potvrđenih i završenih rezervacija te preferirani raspon. Za teren se koristi prosjek stvarnih recenzija normalizovan na 0–1, a za korisnika minimalna tražena ocjena. Normalizovati grupe prije kosinusne sličnosti. Bez signala prikazati nerangiranu ponudu. Objašnjenje treba navesti konkretno podudaranje i broj stvarnih rezervacija. Prije implementacije dokumentovati granice razreda, težine i tretman nedostajućih ocjena.
+Profil se računa iz omiljenih sportova, raspona cijena, pretraga i potvrđenih ili završenih rezervacija. [Dokumentacija preporuka](../recommender-dokumentacija.md) opisuje vektore, težine, kosinusnu sličnost i objašnjenja.
 
 1. Finansije po terenu i metodi. Posebno grupisati stvarne naplate prema PaidUtc i uspješne povrate prema RefundedUtc. Neto je razlika. Povrat iz drugog mjeseca pripada mjesecu povrata. Otkazanu naplaćenu rezervaciju ne izbacivati iz bruto prometa. Priložiti listu storniranja.
 2. Iskorištenost po sportu i lokalnom satu. Broj različitih termina s Confirmed ili Completed podijeliti brojem svih ponuđenih termina, uključujući slobodne. Za nulti nazivnik prikazati da nema ponude. Ne deaktivirati historijske i zauzete termine. KPI ocjene računati iz pojedinačnih recenzija.

@@ -24,6 +24,7 @@ public static class StartupExtensions
         services.AddScoped<UserService>();
         services.AddScoped<CenterService>();
         services.AddScoped<CourtService>();
+        services.AddScoped<Sportly.Services.Recommendations.RecommendationService>();
         services.AddScoped<GalleryService>();
         services.AddScoped<ScheduleService>();
         services.AddScoped<BookingService>();

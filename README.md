@@ -191,3 +191,5 @@ Servis init primjenjuje migracije i puni praznu bazu, zatim treba završiti s ko
 2. U [Mailpitu](http://localhost:8025) provjeriti primaoca i razlog. Compose koristi samo lokalni testni SMTP, uključujući slanje kodova za oporavak. [RabbitMQ Management](http://localhost:15672) koristi korisnika sportly i SPORTLY_MQ_PASSWORD iz korijenskog .env.
 3. Kao mobile pozvati GET /api/Notifications?read=false i GET /api/Notifications/unread-count. PUT /api/Notifications/{id}/read označava vlastitu poruku pročitanom. Dostupni su query, page, pageSize i includeTotalCount. Flutter klijent treba automatski osvježavati prikaz.
 4. API u posljednjih sat vremena prije potvrđenog termina jednom kreira podsjetnik. Obustava servisa uz zadržavanje podataka ide komandom `docker compose down`.
+
+[Personalizovane preporuke terena](recommender-dokumentacija.md)

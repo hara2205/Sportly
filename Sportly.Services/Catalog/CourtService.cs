@@ -62,17 +62,20 @@ public sealed class CourtService(SportlyContext db, TypeAdapterConfig maps, ICur
         return q;
     }
 
+    internal IQueryable<CourtDto> RecommendationCandidates(CourtSearch search) =>
+        Project(Filter(Db.VisibleCourts(false).AsNoTracking(), search));
+
     public async Task<PageResult<CourtDto>> SearchAsync(CourtSearch search, CancellationToken ct)
     {
-        if (search.Query?.Length > 0 || search.SportId.HasValue || search.CityId.HasValue ||
-            search.MaxPrice.HasValue || search.MinRating.HasValue)
+        if (search.Page == 1 && (!string.IsNullOrWhiteSpace(search.Query) || search.SportId.HasValue ||
+            search.CityId.HasValue || search.MaxPrice.HasValue || search.MinRating > 0))
         {
             if (search.CityId.HasValue && !await Db.Cities.AnyAsync(c => c.Id == search.CityId, ct) ||
                 search.SportId.HasValue && !await Db.Sports.AnyAsync(s => s.Id == search.SportId, ct))
                 throw new BusinessException("Grad ili sport ne postoji.");
             Db.SearchEntries.Add(new SearchEntry { UserId = actor.Id, CityId = search.CityId,
                 SportId = search.SportId, Query = search.Query?.Trim(), MaxPrice = search.MaxPrice,
-                MinRating = search.MinRating, CreatedUtc = DateTime.UtcNow });
+                MinRating = search.MinRating > 0 ? search.MinRating : null, CreatedUtc = DateTime.UtcNow });
             await Db.SaveChangesAsync(ct);
         }
         return await GetAllAsync(search, ct);
