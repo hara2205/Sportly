@@ -200,3 +200,20 @@ Servis init primjenjuje migracije i puni praznu bazu, zatim treba završiti s ko
 - Akciju ponudi vlasniku završene rezervacije nakon isteka termina ako je među dozvoljenim akcijama dostupna Review. Svaka rezervacija može imati jednu recenziju. Ponovni pokušaj vraća HTTP 409.
 - Detalji terena koriste `GET /api/Courts/{id}/reviews`. Najnovije recenzije dolaze prve. Parametri su query za tekst komentara, rating za tačnu ocjenu, mineOnly za vlastite recenzije te page, pageSize i includeTotalCount. IsMine se određuje iz prijavljenog korisnika.
 - `GET /api/Courts/{id}/reviews/summary` vraća totalCount, averageRating i distribution za svih pet ocjena redom od 1 do 5. Pregled obuhvata sve recenzije završenih rezervacija tog terena bez obzira na filter liste. Ako je totalCount nula, averageRating je null i prikazuje se „Još nema ocjena“.
+
+## Administratorski dashboard i PDF izvještaji
+
+Za sva tri GET zahtjeva potrebni su administratorski JWT, from i through u formatu YYYY-MM-DD. Oba datuma su uključena prema zoni Europe/Sarajevo. Opcionalni centerId ograničava podatke na sportski centar. Bez njega se obuhvataju svi centri.
+
+| Putanja | Rezultat |
+| --- | --- |
+| `/api/Reports/dashboard?from=2025-01-01&through=2025-01-31&centerId=1` | JSON s ključnim pokazateljima |
+| `/api/Reports/finance.pdf?from=2025-01-01&through=2025-01-31` | A4 PDF s prometom po terenu i načinu plaćanja, storniranjima i izvršenim povratima |
+| `/api/Reports/capacity.pdf?from=2025-01-01&through=2025-01-31` | A4 PDF s popunjenošću po sportu i lokalnom satu početka |
+
+Za lokalne demo podatke prilagoditi period datumu inicijalizacije baze. PDF se preuzima zasebno kao application/pdf s nazivom datoteke. Generisanje koristi QuestPDF uz postavku Community za ovaj studentski projekt.
+
+- Neto prihod u EUR je zbir uspješnih naplata po PaidUtc umanjen za uspješne povrate po RefundedUtc. Storniranje se evidentira u trenutku prelaska rezervacije u otkazano stanje. Odbijanje ili istek bez uplate nema finansijski učinak.
+- BookingCount broji sve zahtjeve kreirane tokom perioda, uključujući naknadno otkazane. Prosjek je iz pojedinačnih recenzija objavljenih u periodu za završene rezervacije. Bez recenzija averageRating je null.
+- Zauzetost se računa po početku termina. Svaki ponuđeni termin s potvrđenom ili završenom rezervacijom broji se jednom. Bez ponuđenih termina occupancyPercent je null.
+- Tabela najnovijih zahtjeva koristi `GET /api/Bookings?statusId=1&pageSize=10` uz opcionalni centerId. Redoslijed je po vremenu kreiranja od najnovijeg. Dok je dashboard otvoren, desktop klijent treba redovno osvježavati listu i odmah nakon promjene ponovo dohvatiti podatke. Prikazati samo radnje iz allowedActions. Za Confirm pozvati `POST /api/Bookings/{id}/confirm`, a za Reject `POST /api/Bookings/{id}/reject` s razlogom odbijanja. Server ponovo provjerava stanje pri izvršenju.
