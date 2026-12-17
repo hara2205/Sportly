@@ -229,3 +229,11 @@ API do dvije minute čuva prvu stranicu šifarnika bez tekstualne pretrage. Klju
 Nakon pokretanja demo okruženja iz korijena projekta u PowerShellu pokrenuti `./Documentation/Test-Integration.ps1`. Skripta provjerava servise, prijavu, vezu s bazom, dashboard i oba PDF-a. Na prvom dostupnom terenu za prekosutra kreira jedan zahtjev s plaćanjem u objektu i odmah ga odbija uz jedinstven razlog. Provjerava obavijest i dostavu razloga kroz RabbitMQ, Worker i Mailpit na portu 8025. U historiji ostaje odbijeni zahtjev. Ne pokreće naplatu. Koristiti isključivo na lokalnim demo podacima.
 
 SQL Server grupiše naplate i povrate po terenu i metodi. Izvještaj o kapacitetu koristi lokalne sate za Sarajevo, a dashboard iz jednog grupnog upita dobija ponuđene i zauzete termine. Testovi u memoriji koriste istu vremensku zonu preko TimeZoneInfo.
+
+Ako je Compose pokrenut, ali terminal za testiranje nema pristup Docker Engineu, dostupna je i provjera preko lokalnih HTTP portova.
+
+```powershell
+./Documentation/Test-Integration.ps1 -ViaHttp
+```
+
+Ova opcija provjerava aktivnog potrošača na RabbitMQ redu sportly.notifications preko lokalnog upravljačkog API-ja umjesto provjere popisa kontejnera. Koristi SPORTLY_MQ_PASSWORD iz okruženja ili lokalne .env datoteke. Oba načina provjeravaju i da odbijeni zahtjev ostaje neplaćen te da je termin ponovo dostupan. Pokrenuti samo jedan način po testnoj rezervaciji.

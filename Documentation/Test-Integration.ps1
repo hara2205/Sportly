@@ -1,14 +1,28 @@
 # Run only against the local Sportly Compose demo. Creates and rejects one cash request.
+param([switch]$ViaHttp)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $api = 'http://127.0.0.1:5000'
 $mail = 'http://127.0.0.1:8025/api/v1'
 $compose = Join-Path $root 'docker-compose.yml'
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker CLI nije dostupan.' }
-$running = docker compose -f $compose ps --services --status running
-if ($LASTEXITCODE -ne 0) { throw 'Docker Compose nije dostupan.' }
-foreach ($service in 'api','sql','worker','rabbit','mailpit') {
-    if ($running -notcontains $service) { throw "Servis $service nije pokrenut." }
+if (-not $ViaHttp) {
+    if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker CLI nije dostupan.' }
+    $running = docker compose -f $compose ps --services --status running
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Compose nije dostupan.' }
+    foreach ($service in 'api','sql','worker','rabbit','mailpit') {
+        if ($running -notcontains $service) { throw "Servis $service nije pokrenut." }
+    }
+} else {
+    $password = $env:SPORTLY_MQ_PASSWORD
+    if (-not $password) {
+        $entry = Get-Content -LiteralPath (Join-Path $root '.env') | Where-Object { $_ -match '^SPORTLY_MQ_PASSWORD=' } | Select-Object -Last 1
+        if (-not $entry) { throw 'Nedostaje SPORTLY_MQ_PASSWORD.' }
+        $password = ($entry -split '=',2)[1]
+    }
+    $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("sportly:$password"))
+    $queue = Invoke-RestMethod 'http://127.0.0.1:15672/api/queues/%2F/sportly.notifications' -Headers @{ Authorization = "Basic $auth" } -MaximumRedirection 0 -TimeoutSec 10
+    if ($queue.consumers -lt 1) { throw 'Nema aktivnog Workera na redu sportly.notifications.' }
+    Write-Output 'RabbitMQ i aktivni potrosac su dostupni.'
 }
 
 function Get-SportlySession([string]$name) {
@@ -44,13 +58,20 @@ $booking = Invoke-RestMethod "$api/api/Bookings" -Headers $mobile -Method Post -
 $reason = 'Sportly-test-' + [Guid]::NewGuid().ToString('N')
 Write-Output "Testna rezervacija #$($booking.id)"
 $body = @{ reason = $reason } | ConvertTo-Json
-$null = Invoke-RestMethod "$api/api/Bookings/$($booking.id)/reject" -Headers $admin -Method Post -ContentType 'application/json' -Body $body
+$rejected = Invoke-RestMethod "$api/api/Bookings/$($booking.id)/reject" -Headers $admin -Method Post -ContentType 'application/json' -Body $body
+if ($rejected.statusId -ne 4 -or $rejected.isPaid) { throw 'Neispravno stanje nakon odbijanja.' }
+$updated = Invoke-RestMethod "$api/api/Courts/$id/slots?date=$date&pageSize=100" -Headers $mobile
+if (-not ($updated.items | Where-Object { $_.id -eq $free.id -and $_.status -eq 'Available' })) {
+    throw 'Termin nije oslobodjen nakon odbijanja.'
+}
 $notes = Invoke-RestMethod "$api/api/Notifications?query=$reason" -Headers $mobile
 if ($notes.items.bookingId -notcontains $booking.id) { throw 'Nedostaje obavijest o odbijanju.' }
 for ($i = 0; $i -lt 30; $i++) {
     $inbox = Invoke-RestMethod "$mail/messages?limit=50"
     foreach ($msg in $inbox.messages) {
-        if ($msg.Subject -ne "Rezervacija #$($booking.id)" -or $msg.To.Address -notcontains 'mobile@example.invalid') { continue }
+        if ($msg.Subject -ne "Rezervacija #$($booking.id)") { continue }
+        $recipients = @($msg.To | ForEach-Object { $_.Address })
+        if ($recipients -notcontains 'mobile@example.invalid') { continue }
         $detail = Invoke-RestMethod "$mail/message/$($msg.ID)"
         if ($detail.Text -like "*$reason*") {
             Write-Output 'Obavijest i e-mail sa razlogom odbijanja su potvrdjeni.'
