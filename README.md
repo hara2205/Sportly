@@ -217,3 +217,15 @@ Za lokalne demo podatke prilagoditi period datumu inicijalizacije baze. PDF se p
 - BookingCount broji sve zahtjeve kreirane tokom perioda, uključujući naknadno otkazane. Prosjek je iz pojedinačnih recenzija objavljenih u periodu za završene rezervacije. Bez recenzija averageRating je null.
 - Zauzetost se računa po početku termina. Svaki ponuđeni termin s potvrđenom ili završenom rezervacijom broji se jednom. Bez ponuđenih termina occupancyPercent je null.
 - Tabela najnovijih zahtjeva koristi `GET /api/Bookings?statusId=1&pageSize=10` uz opcionalni centerId. Redoslijed je po vremenu kreiranja od najnovijeg. Dok je dashboard otvoren, desktop klijent treba redovno osvježavati listu i odmah nakon promjene ponovo dohvatiti podatke. Prikazati samo radnje iz allowedActions. Za Confirm pozvati `POST /api/Bookings/{id}/confirm`, a za Reject `POST /api/Bookings/{id}/reject` s razlogom odbijanja. Server ponovo provjerava stanje pri izvršenju.
+
+## Profilna fotografija i keširanje
+
+Prijavljeni korisnik koristi `/api/auth/me/photo`. PUT prima multipart/form-data s poljem `file` za novu ili zamjensku JPEG ili PNG fotografiju do 5 MB i 16 megapiksela. GET vraća JPEG s najdužom stranicom do 512 px ili 404 ako nema fotografije. DELETE uklanja fotografiju. PUT i DELETE vraćaju 204. Nakon izmjene ponovo učitati profil i osvježiti sliku u klijentu. Vrijednost photoPath je relativna autorizovana ruta ili null. Datoteke koriste postojeći trajni volumen za slike.
+
+API do dvije minute čuva prvu stranicu šifarnika bez tekstualne pretrage. Ključevi razdvajaju šifarnik, veličinu stranice i zahtjev za ukupan broj. Uspješan upis, izmjena ili brisanje mijenja generaciju keša tog šifarnika u procesu API-ja. Odluke o autorizaciji ostaju van keša.
+
+## Provjera lokalnog Compose okruženja
+
+Nakon pokretanja demo okruženja iz korijena projekta u PowerShellu pokrenuti `./Documentation/Test-Integration.ps1`. Skripta provjerava servise, prijavu, vezu s bazom, dashboard i oba PDF-a. Na prvom dostupnom terenu za prekosutra kreira jedan zahtjev s plaćanjem u objektu i odmah ga odbija uz jedinstven razlog. Provjerava obavijest i dostavu razloga kroz RabbitMQ, Worker i Mailpit na portu 8025. U historiji ostaje odbijeni zahtjev. Ne pokreće naplatu. Koristiti isključivo na lokalnim demo podacima.
+
+SQL Server grupiše naplate i povrate po terenu i metodi. Izvještaj o kapacitetu koristi lokalne sate za Sarajevo, a dashboard iz jednog grupnog upita dobija ponuđene i zauzete termine. Testovi u memoriji koriste istu vremensku zonu preko TimeZoneInfo.

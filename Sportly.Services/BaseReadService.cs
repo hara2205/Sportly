@@ -24,7 +24,7 @@ public abstract class BaseReadService<TEntity,TDto,TSearch>(SportlyContext db, T
 
     protected virtual IQueryable<TDto> Project(IQueryable<TEntity> query) => query.ProjectToType<TDto>(Maps);
 
-    public async Task<PageResult<TDto>> GetAllAsync(TSearch search, CancellationToken ct)
+    public virtual async Task<PageResult<TDto>> GetAllAsync(TSearch search, CancellationToken ct)
     {
         var query = Filter(Visible, search);
         int? count = search.IncludeTotalCount ? await query.CountAsync(ct) : null;

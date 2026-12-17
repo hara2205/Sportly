@@ -40,7 +40,7 @@ public sealed class GalleryService(SportlyContext db, ICurrentUser actor, Galler
         return new(await File.ReadAllBytesAsync(filename, ct), demo ? "image/svg+xml" : "image/jpeg");
     }
 
-    private static async Task<Image> DecodeAsync(Stream stream, string mime, CancellationToken ct)
+    internal static async Task<Image> DecodeAsync(Stream stream, string mime, CancellationToken ct)
     {
         try
         {
@@ -61,7 +61,7 @@ public sealed class GalleryService(SportlyContext db, ICurrentUser actor, Galler
         }
     }
 
-    private async Task SaveAsync(Image image, int size, string name, CancellationToken ct)
+    internal async Task SaveAsync(Image image, int size, string name, CancellationToken ct)
     {
         if (image.Width > size || image.Height > size)
             image.Mutate(c => c.Resize(new ResizeOptions { Mode = ResizeMode.Max, Size = new Size(size,size) }));

@@ -28,6 +28,9 @@ public static class StartupExtensions
         QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
         services.AddScoped<Sportly.Services.Recommendations.RecommendationService>();
         services.AddScoped<GalleryService>();
+        services.AddScoped<ProfilePhotoService>();
+        services.AddMemoryCache();
+        services.AddSingleton(typeof(LookupCache<>));
         services.AddScoped<ScheduleService>();
         services.AddScoped<BookingService>();
         var sandbox = builder.Configuration.GetSection("PayPal").Get<SandboxOptions>() ?? new SandboxOptions();

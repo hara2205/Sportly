@@ -85,23 +85,21 @@ internal static class ReportPdf
         });
     }
 
-    public static byte[] Finance(string period, List<Movement> rows)
+    public static byte[] Finance(string period, List<Turnover> totals, List<Movement> rows)
     {
-        decimal gross = rows.Sum(x => x.Paid), returned = rows.Sum(x => x.Returned);
+        decimal gross = totals.Sum(x => x.Paid), returned = totals.Sum(x => x.Returned);
         return Render("Finansije i refundacije", period,
             ["Naplaćeno · EUR", "Vraćeno · EUR", "Neto · EUR"],
             [Number(gross), Number(returned), Number(gross - returned)], c =>
             {
                 c.Item().Text("Naplate i povrati ulaze u obračun na dan izvršenja. Storno samo po sebi ne umanjuje prihod.");
                 Grid(c, "Promet po terenu i načinu plaćanja", ["Centar / teren", "Način", "Bruto", "Povrat", "Neto"],
-                    [3, 1.7f, 1.2f, 1.2f, 1.2f], rows.Where(x => x.Paid != 0 || x.Returned != 0)
-                    .GroupBy(x => (x.CourtId, x.Court, x.Method)).OrderBy(g => g.Key.Court).ThenBy(g => g.Key.Method)
-                    .Select(g => new[] { g.Key.Court, Method(g.Key.Method), Number(g.Sum(x => x.Paid)),
-                        Number(g.Sum(x => x.Returned)), Number(g.Sum(x => x.Paid - x.Returned)) }));
+                    [3, 1.7f, 1.2f, 1.2f, 1.2f], totals.Select(x => new[] { x.Court, Method(x.Method),
+                        Number(x.Paid), Number(x.Returned), Number(x.Paid - x.Returned) }));
                 Grid(c, "Storniranja i izvršeni povrati", ["Datum i vrijeme", "Rezervacija / teren", "Događaj i razlog", "Povrat (EUR)"],
-                    [1.6f, 2.5f, 3, 1.3f], rows.Where(x => x.Detail != null).OrderBy(x => x.At)
+                    [1.6f, 2.5f, 3, 1.3f], rows.OrderBy(x => x.At)
                     .Select(x => new[] { ReportService.Local(x.At).ToString("dd.MM.yyyy. HH:mm"),
-                        $"#{x.BookingId} · {x.Court} · {Method(x.Method)}", x.Detail!,
+                        $"#{x.BookingId} · {x.Court} · {Method(x.Method)}", x.Detail,
                         x.Returned > 0 ? Number(x.Returned) : "—" }));
             });
     }

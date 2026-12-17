@@ -16,6 +16,8 @@ public abstract class BaseCRUDService<TEntity,TDto,TSearch,TInsert,TUpdate>(Spor
     : BaseReadService<TEntity,TDto,TSearch>(db,maps), IBaseCRUDService<TDto,TSearch,TInsert,TUpdate>
     where TEntity : class where TDto : class where TSearch : BaseSearchObject
 {
+    protected virtual void AfterSave() { }
+
     protected abstract Task<TEntity> CreateAsync(TInsert request, CancellationToken ct);
     protected abstract Task ApplyAsync(TEntity entity, TUpdate request, CancellationToken ct);
     protected abstract Task RemoveAsync(TEntity entity, CancellationToken ct);
@@ -29,6 +31,7 @@ public abstract class BaseCRUDService<TEntity,TDto,TSearch,TInsert,TUpdate>(Spor
         var entity = await CreateAsync(request, ct);
         Set.Add(entity);
         await Db.SaveChangesAsync(ct);
+        AfterSave();
         return await GetByIdAsync(Db.Entry(entity).Property<int>("Id").CurrentValue, ct);
     }
     public async Task<TDto> UpdateAsync(int id, TUpdate request, CancellationToken ct)
@@ -36,11 +39,13 @@ public abstract class BaseCRUDService<TEntity,TDto,TSearch,TInsert,TUpdate>(Spor
         var entity = await FindAsync(id, ct);
         await ApplyAsync(entity, request, ct);
         await Db.SaveChangesAsync(ct);
+        AfterSave();
         return await GetByIdAsync(Db.Entry(entity).Property<int>("Id").CurrentValue, ct);
     }
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
         await RemoveAsync(await FindAsync(id, ct), ct);
         await Db.SaveChangesAsync(ct);
+        AfterSave();
     }
 }

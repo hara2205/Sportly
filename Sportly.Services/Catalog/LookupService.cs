@@ -5,9 +5,14 @@ using Sportly.Services.Database;
 
 namespace Sportly.Services.Catalog;
 
-public sealed class LookupService<T>(SportlyContext db, TypeAdapterConfig maps)
+public sealed class LookupService<T>(SportlyContext db, TypeAdapterConfig maps, LookupCache<T> cache)
     : BaseCRUDService<T,LookupDto,BaseSearchObject,LookupRequest,LookupRequest>(db,maps) where T : class
 {
+    public override Task<PageResult<LookupDto>> GetAllAsync(BaseSearchObject search, CancellationToken ct) =>
+        cache.ReadAsync(search, () => base.GetAllAsync(search, ct));
+
+    protected override void AfterSave() => cache.Invalidate();
+
     private bool Coded => Db.Model.FindEntityType(typeof(T))!.FindProperty("Code") != null;
     private bool Fixed(T entity)
     {

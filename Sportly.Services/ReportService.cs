@@ -5,8 +5,8 @@ using Sportly.Services.Database;
 
 namespace Sportly.Services;
 
-internal record Movement(string Court, int CourtId, int Method, int BookingId, DateTime At,
-    decimal Paid, decimal Returned, string? Detail);
+internal record Turnover(string Court, int Method, decimal Paid, decimal Returned);
+internal record Movement(string Court, int Method, int BookingId, DateTime At, decimal Returned, string Detail);
 internal record Capacity(string Sport, int Hour, int Offered, int Occupied)
 {
     public decimal? Percent => Rate(Occupied, Offered);
@@ -57,9 +57,42 @@ public sealed class ReportService(SportlyContext db)
         where t.Enabled && t.StartUtc >= p.Start && t.StartUtc < p.End
         select t;
 
-    private IQueryable<int> UsedSlots() => db.Bookings
-        .Where(b => b.StatusId == BookingStates.Completed || b.StatusId == BookingStates.Confirmed)
-        .Select(b => b.TimeSlotId);
+    private sealed class SlotUsage
+    {
+        public int CourtId { get; init; }
+        public DateTime StartUtc { get; init; }
+        public int Occupied { get; init; }
+    }
+
+    private IQueryable<SlotUsage> Usage(Period p) =>
+        from slot in Slots(p)
+        join occupied in db.Bookings
+            .Where(b => b.StatusId == BookingStates.Completed || b.StatusId == BookingStates.Confirmed)
+            .Select(b => new { TimeSlotId = (int?)b.TimeSlotId }).Distinct()
+            on (int?)slot.Id equals occupied.TimeSlotId into matches
+        from match in matches.DefaultIfEmpty()
+        select new SlotUsage
+        {
+            CourtId = slot.CourtId,
+            StartUtc = slot.StartUtc,
+            Occupied = match.TimeSlotId.HasValue ? 1 : 0
+        };
+
+    private IQueryable<Capacity> ByHour(Period p)
+    {
+        var slots = from slot in Usage(p)
+                    join court in db.Courts on slot.CourtId equals court.Id
+                    join sport in db.Sports on court.SportId equals sport.Id
+                    select new { sport.Name, slot.StartUtc, slot.Occupied };
+        // SQL Server uses the Windows time zone identifier for Sarajevo.
+        var hours = db.Database.IsSqlServer()
+            ? slots.Select(s => new { s.Name, s.Occupied,
+                Hour = EF.Functions.AtTimeZone(EF.Functions.AtTimeZone(s.StartUtc, "UTC"), "Central European Standard Time").Hour })
+            : slots.Select(s => new { s.Name, s.Occupied, Hour = Local(s.StartUtc).Hour });
+        return hours.GroupBy(s => new { s.Name, s.Hour })
+            .OrderBy(g => g.Key.Name).ThenBy(g => g.Key.Hour)
+            .Select(g => new Capacity(g.Key.Name, g.Key.Hour, g.Count(), g.Sum(s => s.Occupied)));
+    }
 
     public async Task<DashboardDto> DashboardAsync(ReportSearch search, CancellationToken ct)
     {
@@ -67,9 +100,9 @@ public sealed class ReportService(SportlyContext db)
         var gross = await Payments(p).SumAsync(x => x.Amount, ct);
         var refunded = await Returns(p).SumAsync(x => x.Amount, ct);
         var count = await Bookings(p).CountAsync(b => b.CreatedUtc >= p.Start && b.CreatedUtc < p.End, ct);
-        var used = UsedSlots();
-        var offered = await Slots(p).CountAsync(ct);
-        var occupied = await Slots(p).CountAsync(t => used.Contains(t.Id), ct);
+        var usage = await Usage(p).GroupBy(s => 1)
+            .Select(g => new { Offered = g.Count(), Occupied = g.Sum(s => s.Occupied) }).SingleOrDefaultAsync(ct);
+        int offered = usage?.Offered ?? 0, occupied = usage?.Occupied ?? 0;
         var reviews = from r in db.Reviews
                       join b in Bookings(p) on r.BookingId equals b.Id
                       where b.StatusId == BookingStates.Completed && r.CreatedUtc >= p.Start && r.CreatedUtc < p.End
@@ -83,42 +116,50 @@ public sealed class ReportService(SportlyContext db)
     public async Task<byte[]> CapacityAsync(ReportSearch search, CancellationToken ct)
     {
         var p = await Resolve(search, ct);
-        var used = UsedSlots();
-        var slots = await (from t in Slots(p)
-            join c in db.Courts on t.CourtId equals c.Id
-            join sport in db.Sports on c.SportId equals sport.Id
-            select new { sport.Name, t.StartUtc, Taken = used.Contains(t.Id) }).ToListAsync(ct);
-        var groups = slots.GroupBy(t => (t.Name, Local(t.StartUtc).Hour))
-            .OrderBy(g => g.Key.Name).ThenBy(g => g.Key.Hour)
-            .Select(g => new Capacity(g.Key.Name, g.Key.Hour, g.Count(), g.Count(t => t.Taken))).ToList();
+        var groups = await ByHour(p).ToListAsync(ct);
         return ReportPdf.CapacityReport(p.Caption, groups);
     }
 
     internal static DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, SarajevoClock.Zone);
 
+    private IQueryable<Turnover> Totals(Period p)
+    {
+        var paid = Payments(p).Select(x => new { x.BookingId, Paid = x.Amount, Returned = 0m });
+        var refunded = from r in Returns(p)
+                       join payment in db.Payments on r.PaymentId equals payment.Id
+                       select new { payment.BookingId, Paid = 0m, Returned = r.Amount };
+        return from row in paid.Concat(refunded)
+               join b in db.Bookings on row.BookingId equals b.Id
+               join t in db.TimeSlots on b.TimeSlotId equals t.Id
+               join c in db.Courts on t.CourtId equals c.Id
+               join center in db.Centers on c.CenterId equals center.Id
+               group row by new { c.Id, c.Name, Center = center.Name, b.MethodId } into g
+               orderby g.Key.Center, g.Key.Name, g.Key.MethodId
+               select new Turnover(g.Key.Center + " / " + g.Key.Name, g.Key.MethodId,
+                   g.Sum(x => x.Paid), g.Sum(x => x.Returned));
+    }
+
     public async Task<byte[]> FinanceAsync(ReportSearch search, CancellationToken ct)
     {
         var p = await Resolve(search, ct);
+        var totals = await Totals(p).ToListAsync(ct);
         var details = from b in db.Bookings
                       join t in db.TimeSlots on b.TimeSlotId equals t.Id
                       join c in Courts(p) on t.CourtId equals c.Id
                       join center in db.Centers on c.CenterId equals center.Id
-                      select new { b.Id, b.MethodId, CourtId = c.Id, Court = center.Name + " / " + c.Name };
-        var rows = await (from payment in Payments(p)
-            join d in details on payment.BookingId equals d.Id
-            select new Movement(d.Court, d.CourtId, d.MethodId, d.Id, payment.PaidUtc!.Value,
-                payment.Amount, 0, null)).ToListAsync(ct);
+                      select new { b.Id, b.MethodId, Court = center.Name + " / " + c.Name };
+        var rows = new List<Movement>();
         rows.AddRange(await (from r in Returns(p)
             join payment in db.Payments on r.PaymentId equals payment.Id
             join d in details on payment.BookingId equals d.Id
-            select new Movement(d.Court, d.CourtId, d.MethodId, d.Id, r.RefundedUtc!.Value,
-                0, r.Amount, "Povrat #" + r.Id + " · " + r.Reason)).ToListAsync(ct));
+            select new Movement(d.Court, d.MethodId, d.Id, r.RefundedUtc!.Value,
+                r.Amount, "Povrat #" + r.Id + " · " + r.Reason)).ToListAsync(ct));
         rows.AddRange(await (from e in db.BookingEvents
             join d in details on e.BookingId equals d.Id
             where e.ToStatusId == BookingStates.Cancelled && e.FromStatusId != BookingStates.Cancelled
                 && e.AtUtc >= p.Start && e.AtUtc < p.End
-            select new Movement(d.Court, d.CourtId, d.MethodId, d.Id, e.AtUtc, 0, 0,
+            select new Movement(d.Court, d.MethodId, d.Id, e.AtUtc, 0,
                 (e.IsRejection ? "Odbijeno · " : "Storno · ") + (e.Reason ?? e.Description))).ToListAsync(ct));
-        return ReportPdf.Finance(p.Caption, rows);
+        return ReportPdf.Finance(p.Caption, totals, rows);
     }
 }
