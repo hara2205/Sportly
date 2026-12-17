@@ -20,11 +20,13 @@ class AuthProvider extends ChangeNotifier {
     defaultValue: 'http://127.0.0.1:5000',
   );
   String? _token;
+  int? userId;
   String name = '';
   String? notice;
   bool get active => _token != null;
   void _clear(String? reason) {
     _token = null;
+    userId = null;
     name = '';
     notice = reason;
     notifyListeners();
@@ -132,6 +134,7 @@ class AuthProvider extends ChangeNotifier {
       );
     }
     _token = j['token'];
+    userId = j['profile']['id'];
     name = j['profile']['firstName'];
     notice = null;
     notifyListeners();

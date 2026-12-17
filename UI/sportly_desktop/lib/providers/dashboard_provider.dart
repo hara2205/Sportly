@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import '../models/models.dart';
 import 'api.dart';
 
-enum Area { overview, bookings, centers, courts, slots }
+enum Area { overview, bookings, centers, courts, slots, users, references }
 
 class DashboardProvider extends BaseProvider<Booking> {
   DashboardProvider(AuthProvider session)

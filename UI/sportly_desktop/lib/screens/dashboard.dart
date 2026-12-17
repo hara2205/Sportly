@@ -8,6 +8,7 @@ import '../style.dart';
 import 'reservations.dart';
 import 'catalog.dart';
 import 'schedule.dart';
+import 'directory.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -56,63 +57,85 @@ class DashboardScreen extends StatelessWidget {
                 else
                   const Icon(Icons.sports_tennis, color: mint, size: 32),
                 const SizedBox(height: 18),
-                for (final item in [
-                  (Area.overview, Icons.space_dashboard_outlined, 'Pregled'),
-                  (Area.centers, Icons.apartment_rounded, 'Centri'),
-                  (Area.courts, Icons.sports_soccer_outlined, 'Tereni'),
-                  (Area.slots, Icons.calendar_month_outlined, 'Termini'),
-                  (Area.bookings, Icons.event_note_outlined, 'Rezervacije'),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Tooltip(
-                      message: item.$3,
-                      child: Material(
-                        color: p.area == item.$1 ? mint : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => p.navigate(item.$1),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                              horizontal: 12,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: small
-                                  ? MainAxisAlignment.center
-                                  : MainAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  item.$2,
-                                  color: p.area == item.$1
-                                      ? navy
-                                      : Colors.white,
-                                ),
-                                if (!small) ...[
-                                  const SizedBox(width: 12),
-                                  Flexible(
-                                    child: Text(
-                                      item.$3,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (final item in [
+                        (
+                          Area.overview,
+                          Icons.space_dashboard_outlined,
+                          'Pregled',
+                        ),
+                        (Area.centers, Icons.apartment_rounded, 'Centri'),
+                        (Area.courts, Icons.sports_soccer_outlined, 'Tereni'),
+                        (Area.slots, Icons.calendar_month_outlined, 'Termini'),
+                        (
+                          Area.bookings,
+                          Icons.event_note_outlined,
+                          'Rezervacije',
+                        ),
+                        (Area.users, Icons.people_outline, 'Korisnici'),
+                        (
+                          Area.references,
+                          Icons.library_books_outlined,
+                          'Šifarnici',
+                        ),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Tooltip(
+                            message: item.$3,
+                            child: Material(
+                              color: p.area == item.$1
+                                  ? mint
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => p.navigate(item.$1),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                    horizontal: 12,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: small
+                                        ? MainAxisAlignment.center
+                                        : MainAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        item.$2,
                                         color: p.area == item.$1
                                             ? navy
                                             : Colors.white,
-                                        fontWeight: FontWeight.w600,
                                       ),
-                                    ),
+                                      if (!small) ...[
+                                        const SizedBox(width: 12),
+                                        Flexible(
+                                          child: Text(
+                                            item.$3,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: p.area == item.$1
+                                                  ? navy
+                                                  : Colors.white,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
-                                ],
-                              ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
-                const Spacer(),
+                ),
                 if (!small) ...[
                   const Divider(color: Colors.white24),
                   const SizedBox(height: 14),
@@ -171,7 +194,12 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: p.area == Area.slots
+            child: p.area == Area.users || p.area == Area.references
+                ? DirectoryScreen(
+                    key: ValueKey(p.area),
+                    users: p.area == Area.users,
+                  )
+                : p.area == Area.slots
                 ? ScheduleScreen(
                     key: ValueKey(p.target),
                     initialCourt: p.target,

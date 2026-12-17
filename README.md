@@ -260,6 +260,12 @@ Pregled prikazuje neto prihod u EUR, broj zahtjeva po datumu kreiranja, popunjen
 
 Za postojeću Docker instalaciju iz korijena repozitorija pokreni `docker compose up -d --build api` da se primijeni ispravka filtriranja pri promjeni stranice.
 
+### Korisnici i šifarnici
+
+U odjeljku **Korisnici** pretraži račune po imenu, prezimenu, korisničkom imenu ili e-mailu. Rezultate možeš filtrirati po ulozi i statusu. Pri izmjeni ostavi oba polja lozinke prazna ako želiš zadržati postojeću lozinku. Deaktivirani račun možeš ponovo uključiti kroz opciju **Uredi**. Prijavljeni administrator svoj račun vidi pod oznakom **Vaš račun**.
+
+U odjeljku **Šifarnici** odaberi gradove, sportove, sadržaje, uloge, načine plaćanja ili statuse rezervacija, plaćanja i refundacija. Kod se zadaje prilikom kreiranja i ostaje trajan. Sistemske uloge su zaključane. Sistemskim statusima i načinima plaćanja moguće je promijeniti naziv.
+
 ### Provjera i izrada Windows paketa
 
 Iz direktorija `UI/sportly_desktop` pokreni sljedeće komande.

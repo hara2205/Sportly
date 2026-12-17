@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sportly_desktop/providers/directory.dart';
 import 'package:http/http.dart' as http;
 import 'package:sportly_desktop/providers/api.dart';
 import 'package:sportly_desktop/providers/venues.dart';
@@ -35,6 +36,20 @@ void main() {
       expect(rates, isNotEmpty);
       expect(photos.any((p) => p['isPrimary'] == true), isTrue);
       expect(facilities, isNotEmpty);
+      for (final kind in DirectoryKind.values) {
+        final api = DirectoryProvider(auth, kind);
+        final page = await api.get({
+          'page': '1',
+          'pageSize': '10',
+          if (kind == DirectoryKind.users) 'query': 'desktop',
+        });
+        expect(page.items, isNotEmpty, reason: kind.path);
+        if (kind == DirectoryKind.users) {
+          expect(page.items.any((u) => u['id'] == auth.userId), isTrue);
+        }
+        if (kind.coded) expect(page.items.first['code'], isNotNull);
+        api.dispose();
+      }
       courts.dispose();
       locations.dispose();
       await auth.logout();
