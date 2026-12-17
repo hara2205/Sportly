@@ -14,8 +14,8 @@ Seminarski rad iz Razvoja softvera II za 2025/26. Sportly povezuje korisnike koj
 - [ ] Uskladiti poglavlja, prototipe i numeraciju slika s tokom korištenja aplikacije. Prvo prikazati pretragu i filtriranje, zatim detalje terena i rezervaciju.
 - [ ] Nakon zadnjeg prototipa dodati zaključak o tome kako rezervacija korisnika utiče na raspored i rad administratora.
 - [ ] Uz završeni rad predati ažuriranu prijavu.
-- [ ] Provjeriti da model ima najmanje 10 poslovnih tabela bez referentnih tabela.
-- [ ] Odvojiti RabbitMQ worker u zaseban Docker servis. Provjeriti pokretanje kroz Docker Compose.
+- [x] Provjeriti da model ima najmanje 10 poslovnih tabela bez referentnih tabela.
+- [x] Odvojiti RabbitMQ worker u zaseban Docker servis. Provjeriti pokretanje kroz Docker Compose.
 - [ ] Testirati autorizaciju po ulogama i vlasništvu, paginaciju i automatsko osvježavanje obavijesti.
 - [ ] Omogućiti preuzimanje i ispis najmanje dva PDF izvještaja.
 - [ ] Dokumentovati algoritam preporuke i provjeriti sve funkcionalnosti iz prijave.
@@ -67,7 +67,7 @@ Treća komanda primjenjuje EF migracije, zatim u transakciji puni praznu bazu 22
 | Desktop administrator | desktop | test |
 | Mobilni klijent | mobile | test |
 
-Nalozi su samo za razvoj. Prijava kroz API je dostupna. Flutter klijenti slijede. Lozinke u bazi su BCrypt hash vrijednosti. Testni podaci uključuju 12 terena, 7.560 satnih termina od 14 dana prije do 30 dana poslije inicijalizacije, 228 rezervacija, 216 pokušaja naplate, 12 povrata i 168 recenzija. Galerije koriste lokalne SVG ilustracije. Podaci s prefiksom DEMO predstavljaju historiju za testiranje izvještaja i ne smiju se slati PayPal servisu. Za Sandbox kreirati novu rezervaciju prema uputama niže.
+Nalozi su samo za razvoj. Prijava kroz API je dostupna. Prva Windows verzija podržava prijavu administratora, pregled poslovanja i rad sa zahtjevima. Lozinke u bazi su BCrypt hash vrijednosti. Testni podaci uključuju 12 terena, 7.560 satnih termina od 14 dana prije do 30 dana poslije inicijalizacije, 228 rezervacija, 216 pokušaja naplate, 12 povrata i 168 recenzija. Galerije koriste lokalne SVG ilustracije. Podaci s prefiksom DEMO predstavljaju historiju za testiranje izvještaja i ne smiju se slati PayPal servisu. Za Sandbox kreirati novu rezervaciju prema uputama niže.
 
 Worker obrađuje RabbitMQ poruke u zasebnom procesu. Za razvoj koristiti Compose prema uputama ispod.
 
@@ -237,3 +237,26 @@ Ako je Compose pokrenut, ali terminal za testiranje nema pristup Docker Engineu,
 ```
 
 Ova opcija provjerava aktivnog potrošača na RabbitMQ redu sportly.notifications preko lokalnog upravljačkog API-ja umjesto provjere popisa kontejnera. Koristi SPORTLY_MQ_PASSWORD iz okruženja ili lokalne .env datoteke. Oba načina provjeravaju i da odbijeni zahtjev ostaje neplaćen te da je termin ponovo dostupan. Pokrenuti samo jedan način po testnoj rezervaciji.
+
+## Sportly Desktop za Windows
+
+Pokrenuti lokalni API na portu 5000 prema uputama za Docker Compose. Za razvoj je korišten Flutter 3.50.3, Dart 3.14.3 i Visual Studio 2022 s alatima Desktop development with C++. Iz korijena repozitorija pokrenuti sljedeće komande.
+
+```powershell
+Set-Location UI/sportly_desktop
+flutter pub get
+flutter run -d windows --dart-define=API_BASE_URL=http://127.0.0.1:5000
+```
+
+Adresa je korijen servera bez /api. Prijava je namijenjena ulozi Admin. U lokalnom demo okruženju koristiti desktop i test. Sesija se drži u memoriji. Odjava poziva server, a istek pristupa vraća korisnika na prijavu.
+
+Pregled prikazuje neto prihod u EUR, broj zahtjeva po datumu kreiranja, popunjenost i prosječnu ocjenu. Period se odnosi na pokazatelje. Najnoviji zahtjevi prikazuju se nezavisno od perioda. Odabrani centar vrijedi za oba prikaza. Rezervacije se pretražuju po terenu, centru ili klijentu i filtriraju po statusu. Termini se prikazuju u lokalnoj zoni računara. Podaci se osvježavaju svakih 30 sekundi i nakon odluke. Za odbijanje je obavezan razlog.
+
+```powershell
+flutter analyze
+flutter test
+flutter test --dart-define=SPORTLY_TEST_LOCAL=true test/server_check.dart
+flutter build windows --release --dart-define=API_BASE_URL=http://127.0.0.1:5000
+```
+
+Test server_check koristi lokalni demo račun, učitava nadzornu ploču, rezervacije i sliku terena pa poziva odjavu. Odjava poništava sesije tog demo korisnika. Za distribuciju zadržati cijeli folder build/windows/x64/runner/Release uz izvršnu datoteku.

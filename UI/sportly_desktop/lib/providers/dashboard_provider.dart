@@ -1,0 +1,150 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
+import '../models/models.dart';
+import 'api.dart';
+
+class DashboardProvider extends BaseProvider<Booking> {
+  DashboardProvider(AuthProvider session)
+    : super(session, 'Bookings', Booking.new) {
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!busy && !saving) refresh();
+    });
+    refresh();
+  }
+  late final Timer _timer;
+  List<CenterOption> centers = [];
+  int? centerId;
+  Dashboard? stats;
+  SearchResult<Booking>? results;
+  bool all = false, busy = false, saving = false;
+  BookingStatus? status = BookingStatus.pending;
+  int page = 1;
+  String search = '';
+  String? error;
+  DateTime? updated;
+  int _revision = 0;
+  bool _closed = false;
+  final _photos = <int, Future<Uint8List>>{};
+  Future<Uint8List> photo(Booking b) =>
+      _photos.putIfAbsent(b.photoId!, () => auth.photo(b));
+  DateTimeRange range = DateTimeRange(
+    start: DateUtils.dateOnly(
+      DateTime.now(),
+    ).subtract(const Duration(days: 29)),
+    end: DateUtils.dateOnly(DateTime.now()),
+  );
+  int get size => all ? 10 : 6;
+
+  Future<List<CenterOption>> _centers() async {
+    final values = <CenterOption>[];
+    for (int i = 1; ; i++) {
+      final p = SearchResult(
+        await auth.request(
+          'Centers',
+          query: {'page': '$i', 'pageSize': '100', 'includeTotalCount': 'true'},
+        ),
+        CenterOption.new,
+      );
+      values.addAll(p.items);
+      if (p.items.isEmpty || values.length >= p.total) return values;
+    }
+  }
+
+  Future<void> refresh({bool reset = false}) async {
+    if (_closed) return;
+    final current = ++_revision;
+    if (reset) {
+      results = null;
+      stats = null;
+    }
+    final fmt = DateFormat('yyyy-MM-dd');
+    final filters = {if (centerId != null) 'centerId': '$centerId'};
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final (summary, bookings, locations) = await (
+        auth.request(
+          'Reports/dashboard',
+          query: {
+            ...filters,
+            'from': fmt.format(range.start),
+            'through': fmt.format(range.end),
+          },
+        ),
+        get({
+          ...filters,
+          'page': '$page',
+          'pageSize': '$size',
+          if (status != null) 'statusId': '${status!.id}',
+          if (search.isNotEmpty) 'query': search,
+        }),
+        centers.isEmpty ? _centers() : Future.value(centers),
+      ).wait;
+      if (_closed || current != _revision) return;
+      if (bookings.items.isEmpty && page > 1) {
+        page = 1;
+        return await refresh(reset: true);
+      }
+      stats = Dashboard(summary);
+      results = bookings;
+      centers = locations;
+      _photos.removeWhere(
+        (id, _) => !bookings.items.any((b) => b.photoId == id),
+      );
+      updated = DateTime.now();
+    } catch (e) {
+      Object? cause = e;
+      if (e is ParallelWaitError) {
+        final (a, b, c) = e.errors as (AsyncError?, AsyncError?, AsyncError?);
+        cause = (a ?? b ?? c)?.error;
+      }
+      if (current == _revision) {
+        error = cause is ApiError
+            ? cause.message
+            : 'Podatke nije moguće učitati. Provjerite vezu sa serverom.';
+      }
+    } finally {
+      if (!_closed && current == _revision) {
+        busy = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void filter(BookingStatus? value, {String text = ''}) {
+    status = value;
+    search = text.trim();
+    page = 1;
+    refresh(reset: true);
+  }
+
+  void navigate(bool bookings) {
+    all = bookings;
+    filter(bookings ? null : BookingStatus.pending);
+  }
+
+  Future<void> decide(Booking b, String? reason) async {
+    if (saving || _closed) return;
+    saving = true;
+    notifyListeners();
+    try {
+      await auth.request(
+        'Bookings/${b.id}/${reason == null ? "confirm" : "reject"}',
+        body: {'reason': ?reason},
+      );
+    } finally {
+      saving = false;
+      await refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    _closed = true;
+    _timer.cancel();
+    super.dispose();
+  }
+}

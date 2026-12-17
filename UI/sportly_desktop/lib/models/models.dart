@@ -1,0 +1,61 @@
+typedef Json = Map<String, dynamic>;
+
+class SearchResult<T> {
+  final List<T> items;
+  final int total;
+  SearchResult(Json json, T Function(Json) decode)
+    : items = (json['items'] as List).cast<Json>().map(decode).toList(),
+      total = json['totalCount'] as int;
+}
+
+class CenterOption {
+  final int id;
+  final String name;
+  CenterOption(Json j) : id = j['id'], name = j['name'];
+}
+
+class Dashboard {
+  final num net;
+  final int bookings, reviews, offered, occupied;
+  final num? occupancy, rating;
+  Dashboard(Json j)
+    : net = j['net'],
+      bookings = j['bookingCount'],
+      reviews = j['reviewCount'],
+      offered = j['offered'],
+      occupied = j['occupied'],
+      occupancy = j['occupancyPercent'],
+      rating = j['averageRating'];
+}
+
+enum BookingStatus {
+  pending(1, 'Na čekanju'),
+  confirmed(2, 'Potvrđeno'),
+  completed(3, 'Završeno'),
+  cancelled(4, 'Otkazano');
+
+  const BookingStatus(this.id, this.label);
+  final int id;
+  final String label;
+}
+
+class Booking {
+  final int id, courtId;
+  final int? photoId;
+  final String court, center, client;
+  final DateTime start;
+  final BookingStatus status;
+  final List<String> actions;
+  final num price;
+  Booking(Json j)
+    : id = j['id'],
+      courtId = j['courtId'],
+      photoId = j['primaryPhotoId'],
+      court = j['court'],
+      center = j['center'],
+      client = j['client'],
+      price = j['quotedAmount'],
+      start = DateTime.parse(j['startUtc']).toLocal(),
+      status = BookingStatus.values.firstWhere((s) => s.id == j['statusId']),
+      actions = List<String>.from(j['allowedActions']);
+}
