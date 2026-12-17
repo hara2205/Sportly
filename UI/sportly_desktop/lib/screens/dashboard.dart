@@ -6,6 +6,8 @@ import '../providers/api.dart';
 import '../providers/dashboard_provider.dart';
 import '../style.dart';
 import 'reservations.dart';
+import 'catalog.dart';
+import 'schedule.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -36,7 +38,7 @@ class DashboardScreen extends StatelessWidget {
             color: navy,
             padding: EdgeInsets.symmetric(
               horizontal: small ? 6 : 15,
-              vertical: 26,
+              vertical: 14,
             ),
             child: Column(
               children: [
@@ -53,24 +55,27 @@ class DashboardScreen extends StatelessWidget {
                   )
                 else
                   const Icon(Icons.sports_tennis, color: mint, size: 32),
-                const SizedBox(height: 44),
+                const SizedBox(height: 18),
                 for (final item in [
-                  (false, Icons.space_dashboard_outlined, 'Pregled'),
-                  (true, Icons.event_note_outlined, 'Rezervacije'),
+                  (Area.overview, Icons.space_dashboard_outlined, 'Pregled'),
+                  (Area.centers, Icons.apartment_rounded, 'Centri'),
+                  (Area.courts, Icons.sports_soccer_outlined, 'Tereni'),
+                  (Area.slots, Icons.calendar_month_outlined, 'Termini'),
+                  (Area.bookings, Icons.event_note_outlined, 'Rezervacije'),
                 ])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Tooltip(
                       message: item.$3,
                       child: Material(
-                        color: p.all == item.$1 ? mint : Colors.transparent,
+                        color: p.area == item.$1 ? mint : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(12),
                           onTap: () => p.navigate(item.$1),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              vertical: 14,
+                              vertical: 10,
                               horizontal: 12,
                             ),
                             child: Row(
@@ -80,7 +85,9 @@ class DashboardScreen extends StatelessWidget {
                               children: [
                                 Icon(
                                   item.$2,
-                                  color: p.all == item.$1 ? navy : Colors.white,
+                                  color: p.area == item.$1
+                                      ? navy
+                                      : Colors.white,
                                 ),
                                 if (!small) ...[
                                   const SizedBox(width: 12),
@@ -90,7 +97,7 @@ class DashboardScreen extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        color: p.all == item.$1
+                                        color: p.area == item.$1
                                             ? navy
                                             : Colors.white,
                                         fontWeight: FontWeight.w600,
@@ -164,138 +171,155 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Stack(
-              children: [
-                ListView(
-                  padding: EdgeInsets.all(small ? 16 : 30),
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      runSpacing: 14,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.all ? 'Rezervacije' : 'Pregled poslovanja',
-                              style: headline,
-                            ),
-                            Text(
-                              p.updated == null
-                                  ? 'Administracija centara'
-                                  : 'Ažurirano u ${DateFormat("HH:mm:ss").format(p.updated!)}',
-                              style: sub,
-                            ),
-                          ],
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 215,
-                              child: DropdownButtonFormField<int>(
-                                key: ValueKey(p.centerId),
-                                initialValue: p.centerId ?? 0,
-                                isExpanded: true,
-                                decoration: const InputDecoration(
-                                  isDense: true,
-                                  prefixIcon: Icon(
-                                    Icons.location_on_outlined,
-                                    size: 20,
-                                  ),
-                                ),
-                                items: [
-                                  const DropdownMenuItem(
-                                    value: 0,
-                                    child: Text('Svi centri'),
-                                  ),
-                                  for (final c in p.centers)
-                                    DropdownMenuItem(
-                                      value: c.id,
-                                      child: Text(
-                                        c.name,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                ],
-                                onChanged: (v) {
-                                  p.centerId = v == 0 ? null : v;
-                                  p.page = 1;
-                                  p.refresh(reset: true);
-                                },
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Osvježi',
-                              onPressed: p.busy ? null : () => p.refresh(),
-                              icon: const Icon(Icons.refresh),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    if (p.error != null)
-                      Container(
-                        margin: const EdgeInsets.only(top: 16),
-                        padding: const EdgeInsets.all(16),
-                        decoration: panel(),
-                        child: Text(
-                          p.error!,
-                          style: const TextStyle(color: red),
-                        ),
-                      ),
-                    if (!p.all) ...[
-                      const SizedBox(height: 16),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
+            child: p.area == Area.slots
+                ? ScheduleScreen(
+                    key: ValueKey(p.target),
+                    initialCourt: p.target,
+                  )
+                : p.area == Area.centers || p.area == Area.courts
+                ? CatalogScreen(
+                    key: ValueKey((p.area, p.target)),
+                    courts: p.area == Area.courts,
+                    initialCenter: p.target,
+                  )
+                : Stack(
+                    children: [
+                      ListView(
+                        padding: EdgeInsets.all(small ? 16 : 30),
                         children: [
-                          const Text('Period pokazatelja', style: sub),
-                          if (small)
-                            IconButton(
-                              tooltip: 'Odjavi se',
-                              onPressed: p.saving
-                                  ? null
-                                  : () => logout(context),
-                              icon: const Icon(
-                                Icons.logout,
-                                color: Colors.white,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            runSpacing: 14,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    p.all
+                                        ? 'Rezervacije'
+                                        : 'Pregled poslovanja',
+                                    style: headline,
+                                  ),
+                                  Text(
+                                    p.updated == null
+                                        ? 'Administracija centara'
+                                        : 'Ažurirano u ${DateFormat("HH:mm:ss").format(p.updated!)}',
+                                    style: sub,
+                                  ),
+                                ],
                               ),
-                            )
-                          else
-                            TextButton.icon(
-                              icon: const Icon(
-                                Icons.calendar_month_outlined,
-                                size: 19,
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 215,
+                                    child: DropdownButtonFormField<int>(
+                                      key: ValueKey(p.centerId),
+                                      initialValue: p.centerId ?? 0,
+                                      isExpanded: true,
+                                      decoration: const InputDecoration(
+                                        isDense: true,
+                                        prefixIcon: Icon(
+                                          Icons.location_on_outlined,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      items: [
+                                        const DropdownMenuItem(
+                                          value: 0,
+                                          child: Text('Svi centri'),
+                                        ),
+                                        for (final c in p.centers)
+                                          DropdownMenuItem(
+                                            value: c.id,
+                                            child: Text(
+                                              c.name,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: (v) {
+                                        p.centerId = v == 0 ? null : v;
+                                        p.page = 1;
+                                        p.refresh(reset: true);
+                                      },
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Osvježi',
+                                    onPressed: p.busy
+                                        ? null
+                                        : () => p.refresh(),
+                                    icon: const Icon(Icons.refresh),
+                                  ),
+                                ],
                               ),
-                              label: Text(
-                                '${date.format(p.range.start)} – ${date.format(p.range.end)}',
+                            ],
+                          ),
+                          if (p.error != null)
+                            Container(
+                              margin: const EdgeInsets.only(top: 16),
+                              padding: const EdgeInsets.all(16),
+                              decoration: panel(),
+                              child: Text(
+                                p.error!,
+                                style: const TextStyle(color: red),
                               ),
-                              onPressed: () async {
-                                final selection = await showDateRangePicker(
-                                  context: context,
-                                  firstDate: DateTime(2000),
-                                  lastDate: DateTime(2100),
-                                  initialDateRange: p.range,
-                                );
-                                if (selection != null && context.mounted) {
-                                  p.range = selection;
-                                  p.refresh(reset: true);
-                                }
-                              },
                             ),
+                          if (!p.all) ...[
+                            const SizedBox(height: 16),
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                const Text('Period pokazatelja', style: sub),
+                                if (small)
+                                  IconButton(
+                                    tooltip: 'Odjavi se',
+                                    onPressed: p.saving
+                                        ? null
+                                        : () => logout(context),
+                                    icon: const Icon(
+                                      Icons.logout,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                else
+                                  TextButton.icon(
+                                    icon: const Icon(
+                                      Icons.calendar_month_outlined,
+                                      size: 19,
+                                    ),
+                                    label: Text(
+                                      '${date.format(p.range.start)} – ${date.format(p.range.end)}',
+                                    ),
+                                    onPressed: () async {
+                                      final selection =
+                                          await showDateRangePicker(
+                                            context: context,
+                                            firstDate: DateTime(2000),
+                                            lastDate: DateTime(2100),
+                                            initialDateRange: p.range,
+                                          );
+                                      if (selection != null &&
+                                          context.mounted) {
+                                        p.range = selection;
+                                        p.refresh(reset: true);
+                                      }
+                                    },
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            if (stats != null) _Metrics(stats),
+                          ],
+                          const SizedBox(height: 24),
+                          ReservationPanel(key: ValueKey(p.all)),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      if (stats != null) _Metrics(stats),
+                      if (p.busy) const LinearProgressIndicator(minHeight: 3),
                     ],
-                    const SizedBox(height: 24),
-                    ReservationPanel(key: ValueKey(p.all)),
-                  ],
-                ),
-                if (p.busy) const LinearProgressIndicator(minHeight: 3),
-              ],
-            ),
+                  ),
           ),
         ],
       ),

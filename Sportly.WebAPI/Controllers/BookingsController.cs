@@ -16,8 +16,8 @@ public sealed class BookingsController(BookingService service, BookingQueries qu
     public Task<BookingDto> Get(int id, CancellationToken ct) => queries.GetAsync(id, ct);
 
     [HttpGet("{id:int}/history")]
-    public Task<PageResult<BookingEventDto>> History(int id, [FromQuery] BaseSearchObject page, CancellationToken ct) =>
-        queries.HistoryAsync(id, page, ct);
+    public Task<PageResult<BookingEventDto>> History(int id, [FromQuery] BaseSearchObject search, CancellationToken ct) =>
+        queries.HistoryAsync(id, search, ct);
 
     [HttpPost, Authorize(Roles = Roles.Client)]
     public async Task<ActionResult<BookingDto>> Create(BookingRequest request, CancellationToken ct)

@@ -5,11 +5,13 @@ import 'package:intl/intl.dart';
 import '../models/models.dart';
 import 'api.dart';
 
+enum Area { overview, bookings, centers, courts, slots }
+
 class DashboardProvider extends BaseProvider<Booking> {
   DashboardProvider(AuthProvider session)
     : super(session, 'Bookings', Booking.new) {
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (!busy && !saving) refresh();
+      if (!busy && !saving && (area == Area.overview || all)) refresh();
     });
     refresh();
   }
@@ -18,7 +20,10 @@ class DashboardProvider extends BaseProvider<Booking> {
   int? centerId;
   Dashboard? stats;
   SearchResult<Booking>? results;
-  bool all = false, busy = false, saving = false;
+  Area area = Area.overview;
+  int? target;
+  bool get all => area == Area.bookings;
+  bool busy = false, saving = false;
   BookingStatus? status = BookingStatus.pending;
   int page = 1;
   String search = '';
@@ -121,8 +126,16 @@ class DashboardProvider extends BaseProvider<Booking> {
     refresh(reset: true);
   }
 
-  void navigate(bool bookings) {
-    all = bookings;
+  void navigate(Area next, {int? id}) {
+    area = next;
+    target = id;
+    if (next != Area.overview && !all) {
+      notifyListeners();
+      return;
+    }
+    centers = [];
+    centerId = null;
+    final bookings = all;
     filter(bookings ? null : BookingStatus.pending);
   }
 

@@ -9,8 +9,8 @@ namespace Sportly.WebAPI.Controllers;
 public sealed class GalleryController(GalleryService service) : ControllerBase
 {
     [HttpGet]
-    public Task<PageResult<PhotoDto>> List(int courtId, [FromQuery] BaseSearchObject page, CancellationToken ct) =>
-        service.ListAsync(courtId, page, ct);
+    public Task<PageResult<PhotoDto>> List(int courtId, [FromQuery] BaseSearchObject search, CancellationToken ct) =>
+        service.ListAsync(courtId, search, ct);
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Read(int courtId, int id, [FromQuery] bool thumbnail, CancellationToken ct)

@@ -252,6 +252,18 @@ Adresa je korijen servera bez /api. Prijava je namijenjena ulozi Admin. U lokaln
 
 Pregled prikazuje neto prihod u EUR, broj zahtjeva po datumu kreiranja, popunjenost i prosječnu ocjenu. Period se odnosi na pokazatelje. Najnoviji zahtjevi prikazuju se nezavisno od perioda. Odabrani centar vrijedi za oba prikaza. Rezervacije se pretražuju po terenu, centru ili klijentu i filtriraju po statusu. Termini se prikazuju u lokalnoj zoni računara. Podaci se osvježavaju svakih 30 sekundi i nakon odluke. Za odbijanje je obavezan razlog.
 
+### Upravljanje centrima, terenima i terminima
+
+1. U odjeljku **Centri** potraži ili dodaj sportski centar i otvori njegove terene.
+2. U odjeljku **Tereni** odaberi sport i sadržaje. Sačuvaj novi teren kao neaktivan, dodaj glavnu fotografiju u galeriju i zatim aktiviraj teren.
+3. U odjeljku **Termini** odaberi teren i datum. Uredi satnice i cijene po danima u sedmici, zatim generiši termine za najviše 90 dana odjednom. Prošli i zauzeti termini su zaključani.
+
+Za postojeću Docker instalaciju iz korijena repozitorija pokreni `docker compose up -d --build api` da se primijeni ispravka filtriranja pri promjeni stranice.
+
+### Provjera i izrada Windows paketa
+
+Iz direktorija `UI/sportly_desktop` pokreni sljedeće komande.
+
 ```powershell
 flutter analyze
 flutter test

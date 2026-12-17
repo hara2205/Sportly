@@ -9,12 +9,12 @@ namespace Sportly.WebAPI.Controllers;
 public sealed class ScheduleController(ScheduleService service) : ControllerBase
 {
     [HttpGet("hours")]
-    public Task<PageResult<HoursDto>> Hours(int courtId, [FromQuery] ScheduleSearch page, CancellationToken ct) =>
-        service.HoursAsync(courtId, page, ct);
+    public Task<PageResult<HoursDto>> Hours(int courtId, [FromQuery] ScheduleSearch search, CancellationToken ct) =>
+        service.HoursAsync(courtId, search, ct);
 
     [HttpGet("rates")]
-    public Task<PageResult<RateDto>> Prices(int courtId, [FromQuery] ScheduleSearch page, CancellationToken ct) =>
-        service.PricesAsync(courtId, page, ct);
+    public Task<PageResult<RateDto>> Prices(int courtId, [FromQuery] ScheduleSearch search, CancellationToken ct) =>
+        service.PricesAsync(courtId, search, ct);
 
     [HttpPut("schedule/{isoDay:int:range(1,7)}"), Authorize(Roles = Roles.Admin)]
     public Task<PlanResult> SetDay(int courtId, int isoDay, DayPlan input, CancellationToken ct) =>

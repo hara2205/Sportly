@@ -29,7 +29,7 @@ public static class DemoData
             RoleId = role.Id, Active = true, PasswordHash = BCrypt.Net.BCrypt.HashPassword("test"),
             MinPrice = 10, MaxPrice = 35
         };
-        var admin = Account("desktop", "Dino", adminRole);
+        var admin = Account("desktop", "Hara", adminRole);
         User[] clients = [Account("mobile", "Ema", clientRole), Account("amar", "Amar", clientRole),
             Account("sara", "Sara", clientRole)];
         db.Add(admin);

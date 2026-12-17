@@ -21,6 +21,20 @@ public sealed partial class ApiTests
         client.PutAsJsonAsync(Root+"schedule/"+day, new { bands = bands.Select(b =>
             new { fromHour = b.Start, toHour = b.End, hourlyPrice = b.Price }) });
 
+    [Fact]
+    public async Task RatePaginationPreservesWeekdayAndPageSize()
+    {
+        await VenueSeed();
+        await Login("desktop","test");
+        Assert.Equal(OK,(await Plan(2,(8,10,20),(10,12,25))).StatusCode);
+        var page = await client.GetFromJsonAsync<PageResult<RateDto>>(
+            Root+"rates?isoDay=2&on=2027-01-12&page=2&pageSize=1&includeTotalCount=true");
+        Assert.Equal(2, page!.TotalCount);
+        Assert.Equal(2, page.Page);
+        Assert.Equal(1, page.PageSize);
+        Assert.Equal(25m, Assert.Single(page.Items).HourlyPrice);
+    }
+
     private async Task<GenerationResult> Generate(DateOnly date)
     {
         var response = await client.PostAsJsonAsync(Root+"slots/generate",new { from = date, through = date });

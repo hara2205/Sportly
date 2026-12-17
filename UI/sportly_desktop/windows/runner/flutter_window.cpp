@@ -1,6 +1,11 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <commdlg.h>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+#include "utils.h"
+#pragma comment(lib, "Comdlg32.lib")
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -25,6 +30,30 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  flutter::MethodChannel<flutter::EncodableValue> images(
+      flutter_controller_->engine()->messenger(), "sportly/images",
+      &flutter::StandardMethodCodec::GetInstance());
+  images.SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() != "select") {
+      result->NotImplemented();
+      return;
+    }
+    wchar_t path[32768] = {};
+    OPENFILENAMEW dialog = {};
+    dialog.lStructSize = sizeof(dialog);
+    dialog.hwndOwner = GetHandle();
+    dialog.lpstrFilter = L"JPEG / PNG\0*.jpg;*.jpeg;*.png\0";
+    dialog.lpstrFile = path;
+    dialog.nMaxFile = 32768;
+    dialog.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST;
+    if (GetOpenFileNameW(&dialog)) {
+      result->Success(flutter::EncodableValue(Utf8FromUtf16(path)));
+    } else if (CommDlgExtendedError()) {
+      result->Error("picker", "Neuspjelo otvaranje dijaloga.");
+    } else {
+      result->Success();
+    }
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

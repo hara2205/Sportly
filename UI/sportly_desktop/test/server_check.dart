@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:sportly_desktop/providers/api.dart';
+import 'package:sportly_desktop/providers/venues.dart';
 import 'package:sportly_desktop/providers/dashboard_provider.dart';
 
 void main() {
@@ -17,6 +18,25 @@ void main() {
       expect(dash.centers, isNotEmpty);
       expect(dash.results!.items, isNotEmpty);
       expect(await dash.photo(dash.results!.items.first), isNotEmpty);
+      final courts = VenueProvider(auth, true);
+      final locations = VenueProvider(auth, false);
+      final centers = await locations.get({'pageSize': '10'});
+      expect(centers.items, isNotEmpty);
+      final page = await courts.get({'centerId': '${centers.items.first.id}'});
+      final court = page.items.firstWhere((v) => v.photoId != null);
+      final path = 'Courts/${court.id}';
+      final (slots, rates, photos, facilities) = await (
+        courts.slots(court.id, DateTime.now()),
+        courts.list('$path/rates'),
+        courts.list('$path/photos'),
+        courts.options('$path/amenities'),
+      ).wait;
+      expect(slots, isNotEmpty);
+      expect(rates, isNotEmpty);
+      expect(photos.any((p) => p['isPrimary'] == true), isTrue);
+      expect(facilities, isNotEmpty);
+      courts.dispose();
+      locations.dispose();
       await auth.logout();
       expect(auth.active, false);
     } finally {

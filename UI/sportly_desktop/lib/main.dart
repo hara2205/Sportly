@@ -24,6 +24,10 @@ class Sportly extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         fontFamily: 'Segoe UI',
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          width: 400,
+        ),
         scaffoldBackgroundColor: canvas,
         colorScheme: ColorScheme.fromSeed(
           seedColor: teal,

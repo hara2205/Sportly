@@ -13,8 +13,8 @@ public sealed class RecommendationsController(RecommendationService service) : C
         service.GetAsync(search,ct);
 
     [HttpGet("favorite-sports")]
-    public Task<PageResult<LookupDto>> Favorites([FromQuery] BaseSearchObject page,CancellationToken ct) =>
-        service.FavoritesAsync(page,ct);
+    public Task<PageResult<LookupDto>> Favorites([FromQuery] BaseSearchObject search,CancellationToken ct) =>
+        service.FavoritesAsync(search,ct);
 
     [HttpPut("favorite-sports")]
     public async Task<IActionResult> Save(FavoriteSportsRequest request,CancellationToken ct)

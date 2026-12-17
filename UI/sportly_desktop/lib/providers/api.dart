@@ -35,6 +35,8 @@ class AuthProvider extends ChangeNotifier {
     Json? body,
     Map<String, String>? query,
     bool login = false,
+    String? method,
+    http.MultipartFile? upload,
   }) async {
     final token = _token;
     if (!login && token == null) throw const ApiError('Potrebna je prijava.');
@@ -46,11 +48,23 @@ class AuthProvider extends ChangeNotifier {
       if (!login) 'Authorization': 'Bearer $token',
     };
     try {
-      final response =
-          await (body == null
-                  ? client.get(uri, headers: headers)
-                  : client.post(uri, headers: headers, body: jsonEncode(body)))
-              .timeout(const Duration(seconds: 15));
+      final http.BaseRequest req;
+      if (upload != null) {
+        req = http.MultipartRequest('POST', uri)
+          ..headers['Authorization'] = 'Bearer $token'
+          ..files.add(upload);
+      } else {
+        final request = http.Request(
+          method ?? (body == null ? 'GET' : 'POST'),
+          uri,
+        )..headers.addAll(headers);
+        if (body != null) request.body = jsonEncode(body);
+        req = request;
+      }
+      final response = await client
+          .send(req)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 20));
       if (response.statusCode == 401) {
         if (!login && token == _token) {
           _clear('Sesija je istekla. Prijavite se ponovo.');
@@ -88,10 +102,22 @@ class AuthProvider extends ChangeNotifier {
     String path, {
     Json? body,
     Map<String, String>? query,
+    String? method,
+    http.MultipartFile? upload,
   }) async {
-    final r = await _call(path, body: body, query: query);
+    final r = await _call(
+      path,
+      body: body,
+      query: query,
+      method: method,
+      upload: upload,
+    );
+    if (r.bodyBytes.isEmpty) return {};
     return jsonDecode(utf8.decode(r.bodyBytes)) as Json;
   }
+
+  Future<Uint8List> imageBytes(String path) async =>
+      (await _call(path, query: {'thumbnail': 'true'})).bodyBytes;
 
   Future<void> signIn(String username, String password) async {
     final response = await _call(
@@ -106,7 +132,7 @@ class AuthProvider extends ChangeNotifier {
       );
     }
     _token = j['token'];
-    name = '${j["profile"]["firstName"]} ${j["profile"]["lastName"]}';
+    name = j['profile']['firstName'];
     notice = null;
     notifyListeners();
   }

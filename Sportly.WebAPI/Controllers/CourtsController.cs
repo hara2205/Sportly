@@ -13,8 +13,8 @@ public sealed class CourtsController(CourtService service)
         service.SearchAsync(request, ct);
 
     [HttpGet("{id:int}/amenities")]
-    public Task<PageResult<LookupDto>> Amenities(int id, [FromQuery] BaseSearchObject page, CancellationToken ct) =>
-        service.AmenitiesAsync(id, page, ct);
+    public Task<PageResult<LookupDto>> Amenities(int id, [FromQuery] BaseSearchObject search, CancellationToken ct) =>
+        service.AmenitiesAsync(id, search, ct);
 
     [HttpPut("{id:int}/amenities"), Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> SetAmenities(int id, AmenitiesRequest request, CancellationToken ct)
@@ -24,8 +24,8 @@ public sealed class CourtsController(CourtService service)
     }
 
     [HttpGet("{id:int}/reviews")]
-    public Task<PageResult<ReviewDto>> Reviews(int id, [FromQuery] ReviewSearch page, CancellationToken ct) =>
-        service.ReviewsAsync(id, page, ct);
+    public Task<PageResult<ReviewDto>> Reviews(int id, [FromQuery] ReviewSearch search, CancellationToken ct) =>
+        service.ReviewsAsync(id, search, ct);
 
     [HttpGet("{id:int}/reviews/summary")]
     public Task<RatingSummary> RatingSummary(int id, CancellationToken ct) =>
