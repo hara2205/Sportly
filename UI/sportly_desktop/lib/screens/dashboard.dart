@@ -1,13 +1,15 @@
+import 'metrics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../models/models.dart';
+
 import '../providers/api.dart';
 import '../providers/dashboard_provider.dart';
 import '../style.dart';
 import 'reservations.dart';
 import 'catalog.dart';
 import 'schedule.dart';
+import 'reports.dart';
 import 'directory.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -75,6 +77,7 @@ class DashboardScreen extends StatelessWidget {
                           Icons.event_note_outlined,
                           'Rezervacije',
                         ),
+                        (Area.reports, Icons.assessment_outlined, 'Izvještaji'),
                         (Area.users, Icons.people_outline, 'Korisnici'),
                         (
                           Area.references,
@@ -194,7 +197,9 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: p.area == Area.users || p.area == Area.references
+            child: p.area == Area.reports
+                ? const ReportsScreen()
+                : p.area == Area.users || p.area == Area.references
                 ? DirectoryScreen(
                     key: ValueKey(p.area),
                     users: p.area == Area.users,
@@ -339,7 +344,7 @@ class DashboardScreen extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            if (stats != null) _Metrics(stats),
+                            if (stats != null) Metrics(stats),
                           ],
                           const SizedBox(height: 24),
                           ReservationPanel(key: ValueKey(p.all)),
@@ -351,104 +356,6 @@ class DashboardScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Metrics extends StatelessWidget {
-  const _Metrics(this.data);
-  final Dashboard data;
-  @override
-  Widget build(BuildContext context) {
-    final number = NumberFormat('#,##0.##', 'bs');
-    final metrics = [
-      (
-        'Neto prihod',
-        '${number.format(data.net)} €',
-        Icons.account_balance_wallet_outlined,
-        'Nakon povrata',
-      ),
-      (
-        'Rezervacije',
-        '${data.bookings}',
-        Icons.event_available_outlined,
-        'Svi kreirani zahtjevi',
-      ),
-      (
-        'Popunjenost',
-        data.occupancy == null ? '—' : '${number.format(data.occupancy)}%',
-        Icons.pie_chart_outline,
-        '${data.occupied} od ${data.offered} termina',
-      ),
-      (
-        'Prosječna ocjena',
-        data.rating == null ? '—' : '${number.format(data.rating)} / 5',
-        Icons.star_outline_rounded,
-        'Broj recenzija • ${data.reviews}',
-      ),
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        final cols = box.maxWidth > 870
-            ? 4
-            : box.maxWidth > 420
-            ? 2
-            : 1;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final m in metrics)
-              Container(
-                width: (box.maxWidth - 12 * (cols - 1)) / cols,
-                padding: const EdgeInsets.all(16),
-                decoration: panel(
-                  color: m == metrics.first ? teal : Colors.white,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            m.$1,
-                            style: sub.copyWith(
-                              color: m == metrics.first ? Colors.white : muted,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          m.$3,
-                          color: m == metrics.first ? mint : teal,
-                          size: 22,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        m.$2,
-                        style: headline.copyWith(
-                          color: m == metrics.first ? Colors.white : navy,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      m.$4,
-                      style: TextStyle(
-                        color: m == metrics.first ? Colors.white : muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
     );
   }
 }

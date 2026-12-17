@@ -5,7 +5,16 @@ import 'package:intl/intl.dart';
 import '../models/models.dart';
 import 'api.dart';
 
-enum Area { overview, bookings, centers, courts, slots, users, references }
+enum Area {
+  overview,
+  bookings,
+  centers,
+  courts,
+  slots,
+  users,
+  references,
+  reports,
+}
 
 class DashboardProvider extends BaseProvider<Booking> {
   DashboardProvider(AuthProvider session)
@@ -40,6 +49,15 @@ class DashboardProvider extends BaseProvider<Booking> {
     ).subtract(const Duration(days: 29)),
     end: DateUtils.dateOnly(DateTime.now()),
   );
+  Map<String, String> get reportFilters {
+    final fmt = DateFormat('yyyy-MM-dd');
+    return {
+      'from': fmt.format(range.start),
+      'through': fmt.format(range.end),
+      if (centerId != null) 'centerId': '$centerId',
+    };
+  }
+
   int get size => all ? 10 : 6;
 
   Future<List<CenterOption>> _centers() async {
@@ -64,21 +82,29 @@ class DashboardProvider extends BaseProvider<Booking> {
       results = null;
       stats = null;
     }
-    final fmt = DateFormat('yyyy-MM-dd');
+
     final filters = {if (centerId != null) 'centerId': '$centerId'};
     busy = true;
     error = null;
     notifyListeners();
     try {
-      final (summary, bookings, locations) = await (
-        auth.request(
+      if (area == Area.reports) {
+        final locations = centers.isEmpty ? await _centers() : centers;
+        if (_closed || current != _revision) return;
+        centers = locations;
+        if (!centers.any((c) => c.id == centerId)) centerId = null;
+        final data = await auth.request(
           'Reports/dashboard',
-          query: {
-            ...filters,
-            'from': fmt.format(range.start),
-            'through': fmt.format(range.end),
-          },
-        ),
+          query: reportFilters,
+        );
+        if (!_closed && current == _revision) {
+          stats = Dashboard(data);
+          updated = DateTime.now();
+        }
+        return;
+      }
+      final (summary, bookings, locations) = await (
+        auth.request('Reports/dashboard', query: reportFilters),
         get({
           ...filters,
           'page': '$page',
@@ -127,14 +153,20 @@ class DashboardProvider extends BaseProvider<Booking> {
   }
 
   void navigate(Area next, {int? id}) {
+    final returningFromReports = area == Area.reports;
     area = next;
     target = id;
+    if (next == Area.reports) {
+      centers = [];
+      refresh(reset: true);
+      return;
+    }
     if (next != Area.overview && !all) {
       notifyListeners();
       return;
     }
     centers = [];
-    centerId = null;
+    if (next != Area.overview || !returningFromReports) centerId = null;
     final bookings = all;
     filter(bookings ? null : BookingStatus.pending);
   }

@@ -118,6 +118,24 @@ class AuthProvider extends ChangeNotifier {
     return jsonDecode(utf8.decode(r.bodyBytes)) as Json;
   }
 
+  Future<Uint8List> reportPdf({
+    required bool finance,
+    required Map<String, String> filters,
+  }) async {
+    final response = await _call(
+      finance ? 'Reports/finance.pdf' : 'Reports/capacity.pdf',
+      query: filters,
+    );
+    final bytes = response.bodyBytes;
+    if (response.headers['content-type']?.split(';').first !=
+            'application/pdf' ||
+        bytes.length < 5 ||
+        String.fromCharCodes(bytes.take(5)) != '%PDF-') {
+      throw const ApiError('Server nije vratio ispravan PDF dokument.');
+    }
+    return bytes;
+  }
+
   Future<Uint8List> imageBytes(String path) async =>
       (await _call(path, query: {'thumbnail': 'true'})).bodyBytes;
 

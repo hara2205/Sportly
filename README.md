@@ -266,6 +266,15 @@ U odjeljku **Korisnici** pretraži račune po imenu, prezimenu, korisničkom ime
 
 U odjeljku **Šifarnici** odaberi gradove, sportove, sadržaje, uloge, načine plaćanja ili statuse rezervacija, plaćanja i refundacija. Kod se zadaje prilikom kreiranja i ostaje trajan. Sistemske uloge su zaključane. Sistemskim statusima i načinima plaćanja moguće je promijeniti naziv.
 
+### Izvještaji i statistika
+
+U odjeljku **Izvještaji** odaberi sportski centar ili sve centre i period od početnog do završnog datuma. Oba datuma ulaze u obračun. Isti filteri vrijede za pokazatelje i oba PDF dokumenta.
+
+- **Finansije i refundacije** prikazuju naplate i povrate po terenu i načinu plaćanja te detalje storniranja i povrata. Neto prihod je razlika naplata i izvršenih povrata u periodu.
+- **Iskorištenost kapaciteta** prikazuje ponuđene i zauzete termine po sportu i satu početka. Popunjenost se računa prema potvrđenim i završenim rezervacijama. Broj zahtjeva na kartici rezervacija odnosi se na datum kreiranja zahtjeva.
+
+Klikni **Preuzmi PDF** i odaberi lokaciju u Windows dijalogu. Za ispis odaberi **Otvori za ispis**, zatim **Ctrl+P** u podrazumijevanom PDF čitaču.
+
 ### Provjera i izrada Windows paketa
 
 Iz direktorija `UI/sportly_desktop` pokreni sljedeće komande.

@@ -19,6 +19,20 @@ void main() {
       expect(dash.centers, isNotEmpty);
       expect(dash.results!.items, isNotEmpty);
       expect(await dash.photo(dash.results!.items.first), isNotEmpty);
+      for (final finance in [true, false]) {
+        final bytes = await auth.reportPdf(
+          finance: finance,
+          filters: {
+            ...dash.reportFilters,
+            'centerId': '${dash.centers.first.id}',
+          },
+        );
+        expect(bytes.length, greaterThan(1000));
+        expect(
+          String.fromCharCodes(bytes.skip(bytes.length - 64)),
+          contains('%%EOF'),
+        );
+      }
       final courts = VenueProvider(auth, true);
       final locations = VenueProvider(auth, false);
       final centers = await locations.get({'pageSize': '10'});

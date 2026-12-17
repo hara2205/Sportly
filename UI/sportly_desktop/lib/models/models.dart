@@ -15,11 +15,13 @@ class CenterOption {
 }
 
 class Dashboard {
-  final num net;
+  final num net, gross, refunded;
   final int bookings, reviews, offered, occupied;
   final num? occupancy, rating;
   Dashboard(Json j)
-    : net = j['net'],
+    : gross = j['gross'] ?? j['net'],
+      refunded = j['refunded'] ?? 0,
+      net = j['net'],
       bookings = j['bookingCount'],
       reviews = j['reviewCount'],
       offered = j['offered'],

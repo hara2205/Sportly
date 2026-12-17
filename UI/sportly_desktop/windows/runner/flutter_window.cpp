@@ -2,6 +2,8 @@
 
 #include <optional>
 #include <commdlg.h>
+#include <shellapi.h>
+#pragma comment(lib, "Shell32.lib")
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
 #include "utils.h"
@@ -52,6 +54,46 @@ bool FlutterWindow::OnCreate() {
       result->Error("picker", "Neuspjelo otvaranje dijaloga.");
     } else {
       result->Success();
+    }
+  });
+  flutter::MethodChannel<flutter::EncodableValue> reports(
+      flutter_controller_->engine()->messenger(), "sportly/reports",
+      &flutter::StandardMethodCodec::GetInstance());
+  reports.SetMethodCallHandler([this](const auto& call, auto result) {
+    const auto* value = std::get_if<std::string>(call.arguments());
+    wchar_t path[32768] = {};
+    if (!value || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+                                         value->c_str(), -1, path, 32768)) {
+      result->Error("path", "Invalid path");
+      return;
+    }
+    if (call.method_name() == "save") {
+      OPENFILENAMEW dialog = {};
+      dialog.lStructSize = sizeof(dialog);
+      dialog.hwndOwner = GetHandle();
+      dialog.lpstrFilter = L"PDF dokument\0*.pdf\0";
+      dialog.lpstrDefExt = L"pdf";
+      dialog.lpstrFile = path;
+      dialog.nMaxFile = 32768;
+      dialog.Flags = OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST;
+      if (GetSaveFileNameW(&dialog)) {
+        result->Success(flutter::EncodableValue(Utf8FromUtf16(path)));
+      } else if (CommDlgExtendedError()) {
+        result->Error("save", "Save dialog unavailable");
+      } else {
+        result->Success();
+      }
+    } else if (call.method_name() == "open") {
+      const auto* extension = wcsrchr(path, L'.');
+      if (!extension || _wcsicmp(extension, L".pdf") != 0 ||
+          reinterpret_cast<INT_PTR>(ShellExecuteW(GetHandle(), L"open", path,
+              nullptr, nullptr, SW_SHOWNORMAL)) <= 32) {
+        result->Error("open", "PDF viewer unavailable");
+      } else {
+        result->Success();
+      }
+    } else {
+      result->NotImplemented();
     }
   });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
