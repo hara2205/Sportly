@@ -1,3 +1,4 @@
+using Sportly.Common.Services;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -36,7 +37,11 @@ public static class StartupExtensions
         services.AddHostedService<SettlementTimer>();
         services.AddScoped<BookingQueries>();
         services.AddScoped<BookingExpiry>();
+        services.AddScoped<BookingReminders>();
+        services.AddScoped<NotificationService>();
         services.AddHostedService<ReservationTimer>();
+        services.AddSingleton(builder.Configuration.GetSection("RabbitMQ").Get<BrokerOptions>() ?? new BrokerOptions());
+        services.AddHostedService<OutboxPublisher>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new GalleryPaths(
             Path.Combine(builder.Environment.ContentRootPath, "App_Data", "courts"),

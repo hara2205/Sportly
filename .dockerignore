@@ -1,0 +1,10 @@
+**/bin
+**/obj
+**/App_Data
+**/.env*
+**/*.pfx
+**/*.key
+.git
+.vs
+Documentation
+Sportly.Tests

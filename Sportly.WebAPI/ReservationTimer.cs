@@ -13,6 +13,7 @@ public sealed class ReservationTimer(IServiceScopeFactory scopes, ILogger<Reserv
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var count = await scope.ServiceProvider.GetRequiredService<BookingExpiry>().RunAsync(ct);
+                await scope.ServiceProvider.GetRequiredService<BookingReminders>().RunAsync(ct);
                 if (count > 0) log.LogInformation("Isteklo rezervacija: {Count}", count);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }

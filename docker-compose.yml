@@ -1,0 +1,92 @@
+name: sportly
+x-database: &database
+  ASPNETCORE_ENVIRONMENT: Development
+  ConnectionStrings__Sportly: "Server=sql;Database=220378;User Id=sa;Password=${SPORTLY_SQL_PASSWORD:?Set SPORTLY_SQL_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+x-messaging: &messaging
+  RabbitMQ__Host: rabbit
+  RabbitMQ__Port: "5672"
+  RabbitMQ__Username: sportly
+  RabbitMQ__Password: "${SPORTLY_MQ_PASSWORD:?Set SPORTLY_MQ_PASSWORD}"
+  RabbitMQ__Queue: sportly.notifications
+  Smtp__Host: mailpit
+  Smtp__Port: "1025"
+  Smtp__UseSsl: "false"
+  Smtp__From: sportly@example.invalid
+  Smtp__Username: ""
+  Smtp__Password: ""
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-CU16-ubuntu-22.04
+    environment:
+      ACCEPT_EULA: "${ACCEPT_EULA:?Review SQL Server license before enabling}"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${SPORTLY_SQL_PASSWORD}"
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", '/opt/mssql-tools18/bin/sqlcmd -S localhost -C -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  rabbit:
+    image: rabbitmq:4.1.4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: sportly
+      RABBITMQ_DEFAULT_PASS: "${SPORTLY_MQ_PASSWORD}"
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - mq-data:/var/lib/rabbitmq
+    hostname: rabbit
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  mailpit:
+    image: axllent/mailpit:v1.21.8
+    ports:
+      - "127.0.0.1:8025:8025"
+  init:
+    build:
+      context: .
+      dockerfile: Sportly.WebAPI/Dockerfile
+    environment: *database
+    command: ["--init-demo"]
+    depends_on:
+      sql:
+        condition: service_healthy
+  api:
+    build:
+      context: .
+      dockerfile: Sportly.WebAPI/Dockerfile
+    env_file: Sportly.WebAPI/.env
+    environment:
+      <<: [*database, *messaging]
+      ASPNETCORE_URLS: http://+:8080
+    ports:
+      - "127.0.0.1:5000:8080"
+    volumes:
+      - gallery:/app/App_Data/courts
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      rabbit:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+  worker:
+    build:
+      context: .
+      dockerfile: Sportly.Worker/Dockerfile
+    environment: *messaging
+    restart: on-failure
+    depends_on:
+      rabbit:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+volumes:
+  sql-data:
+  mq-data:
+  gallery:

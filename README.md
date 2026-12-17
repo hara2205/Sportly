@@ -69,7 +69,7 @@ Treća komanda primjenjuje EF migracije, zatim u transakciji puni praznu bazu 22
 
 Nalozi su samo za razvoj. Prijava kroz API je dostupna. Flutter klijenti slijede. Lozinke u bazi su BCrypt hash vrijednosti. Testni podaci uključuju 12 terena, 7.560 satnih termina od 14 dana prije do 30 dana poslije inicijalizacije, 228 rezervacija, 216 pokušaja naplate, 12 povrata i 168 recenzija. Galerije koriste lokalne SVG ilustracije. Podaci s prefiksom DEMO predstavljaju historiju za testiranje izvještaja i ne smiju se slati PayPal servisu. Za Sandbox kreirati novu rezervaciju prema uputama niže.
 
-Worker je početni .NET host bez RabbitMQ potrošača. Pokreće se zasebno komandom `dotnet run --project Sportly.Worker`.
+Worker obrađuje RabbitMQ poruke u zasebnom procesu. Za razvoj koristiti Compose prema uputama ispod.
 
 ## Provjera API-ja
 
@@ -149,7 +149,7 @@ Stanja se mijenjaju preko BaseBookingState i izvedenih klasa u Sportly.Services/
 
 PayPal zadržava termin najviše 15 minuta, gotovinski zahtjev do početka termina. API provjerava istek svakih 30 sekundi i prije novog zauzimanja. Na SQL Serveru kreiranje koristi transakciju, zaključavanje reda termina i postojeći filtrirani jedinstveni indeks. Istekla rezervacija ostaje u historiji.
 
-Ova faza zapisuje notifikacije i poruke u OutboxMessage. Isporuka preko RabbitMQ-a i e-mail o odbijanju slijede zasebno. Za plaćenu rezervaciju otkazivanje evidentira zahtjev Pending prema Payment.Amount. Status Pending nije potvrda da je novac vraćen.
+Ova faza zapisuje notifikacije i poruke u OutboxMessage. Worker šalje e-mail s razlogom odbijanja preko SMTP-a. Za plaćenu rezervaciju otkazivanje evidentira zahtjev Pending prema Payment.Amount. Status Pending nije potvrda da je novac vraćen.
 
 ## PayPal Sandbox i povrati
 
@@ -164,3 +164,30 @@ API se povezuje isključivo na api-m.sandbox.paypal.com. Koristi [PayPal OAuth](
 7. Povrat je završen tek uz refundStatusId 2. Vrijednost 1 označava obradu, a 3 neuspjeh. Provjeriti identifikator i iznos povrata u Sandbox računu. Ako je uplata potvrđena nakon isteka, termin ostaje slobodan za nove rezervacije i kreira se zahtjev za povrat.
 
 Ponovljeni mrežni zahtjevi koriste stabilne [PayPal-Request-Id ključeve](https://developer.paypal.com/api/rest/reference/idempotency/). Nakon izgubljenog odgovora na capture pozadinska provjera samo čita stanje narudžbe. Mrežni pozivi ne drže SQL transakciju otvorenom. Za testove bez vanjskog prometa pokrenuti `dotnet test Sportly.Tests -c Release --filter FullyQualifiedName~ApiTests`. Za završnu provjeru potrebna je transakcija na Sandbox računima i povratak u mobilnu aplikaciju.
+
+## RabbitMQ, notifikacije i testni e-mail
+
+Za lokalni test potrebno je imati Docker Compose s Linux kontejnerima i prethodno pripremljen Sportly.WebAPI/.env. Zaustaviti zasebni API na portu 5000. Compose koristi vlastiti SQL Server i trajne volumene, odvojene od Windows LocalDB-a. Pripremiti .env u korijenu projekta sljedećim komandama. Lozinke se generišu lokalno bez ispisa i ne smiju se objaviti.
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) {
+    @("SPORTLY_SQL_PASSWORD=Aa7!$([guid]::NewGuid().ToString('N'))",
+      "SPORTLY_MQ_PASSWORD=$([guid]::NewGuid().ToString('N'))") | Set-Content -Encoding ascii .env
+}
+```
+
+Pregledati [licencu SQL Servera za kontejnere](https://go.microsoft.com/fwlink/?linkid=857698). Samo ako prihvatate uslove dodati red `ACCEPT_EULA=Y` u korijenski .env. Sačuvati lozinke za buduća pokretanja s istim volumenima.
+
+```powershell
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps -a
+docker compose logs --tail 40 worker api
+```
+
+Servis init primjenjuje migracije i puni praznu bazu, zatim treba završiti s kodom 0. API na http://localhost:5000/swagger čita zapise iz OutboxMessage. Bez RabbitMQ__Host u samostalnom pokretanju poruke ostaju u bazi. Worker koristi potvrde obrade i pauze 1, 2, 4 i 8 sekundi. Nakon petog neuspjeha poruka prelazi u sportly.notifications.failed. Zaštita od ponovne isporuke zadnjih 4096 poruka vrijedi do restarta Workera.
+
+1. Kao mobile rezervisati slobodan termin uz methodId 2. Kao desktop odbiti zahtjev kroz POST /api/Bookings/{id}/reject uz `{"reason":"Održavanje terena"}`.
+2. U [Mailpitu](http://localhost:8025) provjeriti primaoca i razlog. Compose koristi samo lokalni testni SMTP, uključujući slanje kodova za oporavak. [RabbitMQ Management](http://localhost:15672) koristi korisnika sportly i SPORTLY_MQ_PASSWORD iz korijenskog .env.
+3. Kao mobile pozvati GET /api/Notifications?read=false i GET /api/Notifications/unread-count. PUT /api/Notifications/{id}/read označava vlastitu poruku pročitanom. Dostupni su query, page, pageSize i includeTotalCount. Flutter klijent treba automatski osvježavati prikaz.
+4. API u posljednjih sat vremena prije potvrđenog termina jednom kreira podsjetnik. Obustava servisa uz zadržavanje podataka ide komandom `docker compose down`.
