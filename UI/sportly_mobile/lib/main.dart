@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'screens/account_screen.dart';
 import 'layouts/brand.dart';
+import 'layouts/master_screen.dart';
+import 'providers/court_provider.dart';
 
 void main() => runApp(SportlyMobile(client: http.Client()));
 
@@ -14,7 +16,12 @@ class SportlyMobile extends StatelessWidget {
   final http.Client client;
   @override
   Widget build(BuildContext context) => MultiProvider(
-    providers: [ChangeNotifierProvider(create: (_) => AuthProvider(client))],
+    providers: [
+      ChangeNotifierProvider(create: (_) => AuthProvider(client)),
+      ChangeNotifierProvider(
+        create: (c) => CourtProvider(c.read<AuthProvider>()),
+      ),
+    ],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Sportly',
@@ -48,8 +55,9 @@ class SportlyMobile extends StatelessWidget {
         ),
       ),
       home: Consumer<AuthProvider>(
-        builder: (_, auth, _) =>
-            AccountScreen(key: ValueKey(auth.profile?.username)),
+        builder: (_, auth, _) => auth.profile == null
+            ? const AccountScreen()
+            : MasterScreen(key: ValueKey(auth.profile!.username)),
       ),
     ),
   );

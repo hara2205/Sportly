@@ -29,8 +29,9 @@ abstract class BaseProvider<T> extends ChangeNotifier {
     if (authenticated && session == null) {
       throw const ApiError('Prijavite se ponovo.');
     }
+    final route = endpoint.isEmpty ? path : '$endpoint/$path';
     final uri = Uri.parse(
-      '${base.replaceFirst(RegExp(r"/+$"), "")}/api/$endpoint/$path',
+      '${base.replaceFirst(RegExp(r"/+$"), "")}/api/$route',
     );
     final http.BaseRequest req;
     if (photo != null) {

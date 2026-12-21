@@ -21,7 +21,8 @@ enum StepView {
 }
 
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key});
+  const AccountScreen({super.key, this.onHome});
+  final VoidCallback? onHome;
   @override
   State<AccountScreen> createState() => _AccountState();
 }
@@ -256,7 +257,11 @@ class _AccountState extends State<AccountScreen> {
     return PopScope(
       canPop: !secondary && !busy,
       onPopInvokedWithResult: (ok, _) {
-        if (!ok && secondary && !busy) back();
+        if (!ok && secondary && !busy) {
+          back();
+        } else if (!ok && profile && !busy) {
+          widget.onHome?.call();
+        }
       },
       child: Scaffold(
         body: SafeArea(
@@ -264,6 +269,11 @@ class _AccountState extends State<AccountScreen> {
             absorbing: busy,
             child: ListView(
               children: [
+                if (profile)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: BackButton(onPressed: widget.onHome),
+                  ),
                 const SportlyHeader(),
                 Center(
                   child: ConstrainedBox(

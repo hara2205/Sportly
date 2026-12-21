@@ -33,6 +33,7 @@ void main() {
         expect(jsonDecode(r.body)['minPrice'], 10.25);
         return ok(profile);
       }
+      if (r.url.path == '/api/Recommendations') return ok({'items': []});
       expect(r.url.path.endsWith('/logout'), true);
       return http.Response('', 204);
     });
@@ -51,6 +52,7 @@ void main() {
     await t.enterText(find.byType(TextFormField).first, 'amar');
     await t.enterText(find.byType(TextFormField).last, 'test');
     await tap('Prijavi se');
+    await tap('Profil');
     expect(find.text('@amar'), findsOneWidget);
     await t.enterText(find.byType(TextFormField).at(2), '50');
     await tap('Sačuvaj izmjene');
