@@ -238,6 +238,10 @@ Ako je Compose pokrenut, ali terminal za testiranje nema pristup Docker Engineu,
 
 Ova opcija provjerava aktivnog potrošača na RabbitMQ redu sportly.notifications preko lokalnog upravljačkog API-ja umjesto provjere popisa kontejnera. Koristi SPORTLY_MQ_PASSWORD iz okruženja ili lokalne .env datoteke. Oba načina provjeravaju i da odbijeni zahtjev ostaje neplaćen te da je termin ponovo dostupan. Pokrenuti samo jedan način po testnoj rezervaciji.
 
+## Sportly Mobile za Android
+
+[Pokretanje i testiranje mobilne aplikacije](UI/sportly_mobile/README.md) obuhvata registraciju, prijavu, profil i lozinke. Klijentski dio za rezervacije je u izradi.
+
 ## Sportly Desktop za Windows
 
 Pokrenuti lokalni API na portu 5000 prema uputama za Docker Compose. Za razvoj je korišten Flutter 3.50.3, Dart 3.14.3 i Visual Studio 2022 s alatima Desktop development with C++. Iz korijena repozitorija pokrenuti sljedeće komande.
