@@ -43,6 +43,22 @@ enum BookingStatus {
 
 class Booking {
   final int id, courtId;
+  final int? methodId, refundId;
+  final bool paid;
+  final DateTime? created;
+  bool get cash => methodId == 2;
+  bool get paypal => methodId == 1;
+  String get method => cash
+      ? 'Gotovina'
+      : paypal
+      ? 'PayPal Sandbox'
+      : 'Nepoznato';
+  String get paymentLabel => switch (refundId) {
+    1 => 'Povrat u toku',
+    2 => 'Vraćeno',
+    3 => 'Povrat neuspješan',
+    _ => paid ? 'Plaćeno' : 'Nije plaćeno',
+  };
   final int? photoId;
   final String court, center, client;
   final DateTime start;
@@ -51,6 +67,10 @@ class Booking {
   final num price;
   Booking(Json j)
     : id = j['id'],
+      methodId = j['methodId'],
+      refundId = j['refundStatusId'],
+      paid = j['isPaid'] ?? false,
+      created = DateTime.tryParse(j['createdUtc'] ?? '')?.toLocal(),
       courtId = j['courtId'],
       photoId = j['primaryPhotoId'],
       court = j['court'],

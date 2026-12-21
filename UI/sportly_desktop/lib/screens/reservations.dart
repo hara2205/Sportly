@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/dashboard_provider.dart';
 import '../style.dart';
+import 'booking_details.dart';
 
 class ReservationPanel extends StatefulWidget {
   const ReservationPanel({super.key});
@@ -70,8 +71,10 @@ class _ReservationPanelState extends State<ReservationPanel> {
                   width: 290,
                   child: TextField(
                     controller: search,
+                    maxLength: 100,
                     onSubmitted: (s) => p.filter(p.status, text: s),
                     decoration: InputDecoration(
+                      counterText: '',
                       hintText: 'Klijent, teren ili centar',
                       isDense: true,
                       suffixIcon: IconButton(
@@ -96,7 +99,7 @@ class _ReservationPanelState extends State<ReservationPanel> {
                         child: Text('Svi statusi'),
                       ),
                       for (final s in BookingStatus.values)
-                        DropdownMenuItem(value: s.id, child: Text(s.label)),
+                        DropdownMenuItem(value: s.id, child: Text(p.label(s))),
                     ],
                     onChanged: (v) => p.filter(
                       v == 0
@@ -119,6 +122,43 @@ class _ReservationPanelState extends State<ReservationPanel> {
                 ),
             ],
           ),
+          if (p.all)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.date_range),
+                  label: Text(
+                    p.bookingRange == null
+                        ? 'Datum termina'
+                        : '${DateFormat("dd.MM.yyyy.").format(p.bookingRange!.start)} – ${DateFormat("dd.MM.yyyy.").format(p.bookingRange!.end)}',
+                  ),
+                  onPressed: () async {
+                    final range = await showDateRangePicker(
+                      context: context,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                      initialDateRange: p.bookingRange,
+                      helpText: 'Datum termina',
+                      saveText: 'Primijeni',
+                    );
+                    if (mounted && range != null) {
+                      p.bookingRange = range;
+                      p.filter(p.status, text: search.text);
+                    }
+                  },
+                ),
+                if (p.bookingRange != null)
+                  IconButton(
+                    tooltip: 'Ukloni period',
+                    onPressed: () {
+                      p.bookingRange = null;
+                      p.filter(p.status, text: search.text);
+                    },
+                    icon: const Icon(Icons.clear),
+                  ),
+              ],
+            ),
           const SizedBox(height: 18),
           if (result == null)
             Padding(
@@ -214,11 +254,34 @@ class _ReservationPanelState extends State<ReservationPanel> {
                                 '${NumberFormat("0.00", "bs").format(b.price)} €',
                               ),
                             ),
-                            DataCell(_Status(b.status)),
+                            DataCell(
+                              Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _Status(b.status),
+                                  Text(b.paymentLabel, style: sub),
+                                ],
+                              ),
+                            ),
                             DataCell(
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  IconButton(
+                                    tooltip: 'Detalji rezervacije',
+                                    icon: const Icon(
+                                      Icons.receipt_long_outlined,
+                                    ),
+                                    onPressed: p.saving
+                                        ? null
+                                        : () => showDialog<void>(
+                                            context: context,
+                                            barrierDismissible: false,
+                                            builder: (_) =>
+                                                BookingDetails(p, b.id),
+                                          ),
+                                  ),
                                   if (b.actions.contains('Confirm'))
                                     IconButton(
                                       tooltip: 'Potvrdi rezervaciju',
@@ -240,12 +303,6 @@ class _ReservationPanelState extends State<ReservationPanel> {
                                         Icons.cancel_outlined,
                                         color: red,
                                       ),
-                                    ),
-                                  if (!b.actions.contains('Confirm') &&
-                                      !b.actions.contains('Reject'))
-                                    const Tooltip(
-                                      message: 'Nema zahtjeva za odobrenje',
-                                      child: Text('—'),
                                     ),
                                 ],
                               ),
@@ -313,7 +370,7 @@ class _Status extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
       ),
       child: Text(
-        status.label,
+        context.read<DashboardProvider>().label(status),
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w600,

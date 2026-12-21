@@ -252,6 +252,14 @@ Adresa je korijen servera bez /api. Prijava je namijenjena ulozi Admin. U lokaln
 
 Pregled prikazuje neto prihod u EUR, broj zahtjeva po datumu kreiranja, popunjenost i prosječnu ocjenu. Period se odnosi na pokazatelje. Najnoviji zahtjevi prikazuju se nezavisno od perioda. Odabrani centar vrijedi za oba prikaza. Rezervacije se pretražuju po terenu, centru ili klijentu i filtriraju po statusu. Termini se prikazuju u lokalnoj zoni računara. Podaci se osvježavaju svakih 30 sekundi i nakon odluke. Za odbijanje je obavezan razlog.
 
+### Rezervacije i povrati
+
+U **Rezervacijama** kombinuj period termina, centar, status i pretragu po klijentu, terenu ili centru. Period uključuje prvi i zadnji dan. Klik na ikonu računa u koloni **Radnje** otvara detalje s historijom, načinom plaćanja i stanjem povrata.
+
+Za gotovinsku rezervaciju potvrdi zahtjev pa evidentiraj uplatu nakon prijema novca. Plaćenu rezervaciju moguće je završiti nakon isteka termina. Odbijanje i administrativno otkazivanje zahtijevaju razlog. Kod otkazivanja plaćenog termina gotovinski povrat evidentiraj tek nakon vraćanja novca. PayPal Sandbox povrat obrađuje server automatski. Ponovni pokušaj dostupan je za neuspjeli povrat verificirane Sandbox uplate. Za provjeru koristi **Osvježi detalje**.
+
+Za test PayPal povrata kreiraj novu Sandbox rezervaciju. Početne demo transakcije nisu uplate kod PayPala. Za test gotovine kreiraj novi zahtjev s načinom plaćanja Gotovina.
+
 ### Upravljanje centrima, terenima i terminima
 
 1. U odjeljku **Centri** potraži ili dodaj sportski centar i otvori njegove terene.

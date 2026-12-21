@@ -7,7 +7,8 @@ import '../models/models.dart';
 
 class ApiError implements Exception {
   final String message;
-  const ApiError(this.message);
+  final int? statusCode;
+  const ApiError(this.message, [this.statusCode]);
   @override
   String toString() => message;
 }
@@ -86,6 +87,7 @@ class AuthProvider extends ChangeNotifier {
         }
         throw ApiError(
           problem?['title'] ?? 'Greška servera (HTTP ${response.statusCode}).',
+          response.statusCode,
         );
       }
       return response;

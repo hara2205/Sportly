@@ -27,6 +27,26 @@ class DashboardProvider extends BaseProvider<Booking> {
   late final Timer _timer;
   List<CenterOption> centers = [];
   int? centerId;
+  DateTimeRange? bookingRange;
+  Map<int, String> statuses = {};
+  String label(BookingStatus s) => statuses[s.id] ?? s.label;
+  Future<Map<int, String>> _statuses() async {
+    if (!all || statuses.isNotEmpty) return statuses;
+
+    final names = <int, String>{};
+    for (int i = 1; ; i++) {
+      final data = await auth.request(
+        'BookingStatuses',
+        query: {'pageSize': '100', 'page': '$i', 'includeTotalCount': 'true'},
+      );
+      final rows = (data['items'] as List).cast<Json>();
+      for (final row in rows) {
+        names[row['id']] = row['name'];
+      }
+      if (rows.isEmpty || names.length >= data['totalCount']) return names;
+    }
+  }
+
   Dashboard? stats;
   SearchResult<Booking>? results;
   Area area = Area.overview;
@@ -103,22 +123,30 @@ class DashboardProvider extends BaseProvider<Booking> {
         }
         return;
       }
-      final (summary, bookings, locations) = await (
+      final dates = bookingRange;
+      final fmt = DateFormat("yyyy-MM-dd");
+      final (summary, bookings, locations, labels) = await (
         auth.request('Reports/dashboard', query: reportFilters),
         get({
           ...filters,
+          if (all && dates != null) ...{
+            'from': fmt.format(dates.start),
+            'through': fmt.format(dates.end),
+          },
           'page': '$page',
           'pageSize': '$size',
           if (status != null) 'statusId': '${status!.id}',
           if (search.isNotEmpty) 'query': search,
         }),
         centers.isEmpty ? _centers() : Future.value(centers),
+        _statuses(),
       ).wait;
       if (_closed || current != _revision) return;
       if (bookings.items.isEmpty && page > 1) {
         page = 1;
         return await refresh(reset: true);
       }
+      statuses = labels;
       stats = Dashboard(summary);
       results = bookings;
       centers = locations;
@@ -129,8 +157,9 @@ class DashboardProvider extends BaseProvider<Booking> {
     } catch (e) {
       Object? cause = e;
       if (e is ParallelWaitError) {
-        final (a, b, c) = e.errors as (AsyncError?, AsyncError?, AsyncError?);
-        cause = (a ?? b ?? c)?.error;
+        final (a, b, c, d) =
+            e.errors as (AsyncError?, AsyncError?, AsyncError?, AsyncError?);
+        cause = (a ?? b ?? c ?? d)?.error;
       }
       if (current == _revision) {
         error = cause is ApiError
@@ -154,6 +183,10 @@ class DashboardProvider extends BaseProvider<Booking> {
 
   void navigate(Area next, {int? id}) {
     final returningFromReports = area == Area.reports;
+    if (next != area) {
+      bookingRange = null;
+      statuses = {};
+    }
     area = next;
     target = id;
     if (next == Area.reports) {
@@ -172,12 +205,16 @@ class DashboardProvider extends BaseProvider<Booking> {
   }
 
   Future<void> decide(Booking b, String? reason) async {
-    if (saving || _closed) return;
+    await perform(b, reason == null ? 'confirm' : 'reject', reason);
+  }
+
+  Future<Json> perform(Booking b, String action, [String? reason]) async {
+    if (saving || _closed) throw const ApiError('Radnja nije dostupna.');
     saving = true;
     notifyListeners();
     try {
-      await auth.request(
-        'Bookings/${b.id}/${reason == null ? "confirm" : "reject"}',
+      return await auth.request(
+        'Bookings/${b.id}/$action',
         body: {'reason': ?reason},
       );
     } finally {
