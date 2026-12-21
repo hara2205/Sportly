@@ -37,9 +37,12 @@ public sealed partial class ApiTests
         Assert.Equal(BadRequest, (await Upload([1,2,3], "image/png")).StatusCode);
         await Login("desktop", "test");
         Assert.Null((await client.GetFromJsonAsync<UserDto>("/api/Users/2"))!.PhotoPath);
+        Assert.True((await client.GetFromJsonAsync<UserDto>("/api/Users/2"))!.HasPhoto);
+        Assert.NotEmpty(await client.GetByteArrayAsync("/api/Users/2/thumbnail"));
         Assert.Equal(NotFound, (await client.GetAsync(path)).StatusCode);
         Assert.Equal(NoContent, (await client.DeleteAsync(path)).StatusCode);
         await Login();
+        Assert.Equal(Forbidden, (await client.GetAsync("/api/Users/2/thumbnail")).StatusCode);
         Assert.Equal(OK, (await client.GetAsync(path)).StatusCode);
         Assert.Equal(NoContent, (await client.DeleteAsync(path)).StatusCode);
         Assert.Null((await client.GetFromJsonAsync<ProfileDto>("/api/auth/me"))!.PhotoPath);

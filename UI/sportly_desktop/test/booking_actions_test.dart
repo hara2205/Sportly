@@ -74,6 +74,13 @@ void main() {
               'token': 'test',
             });
           }
+          if (const [
+            '/api/PaymentStatuses',
+            '/api/PaymentMethods',
+            '/api/RefundStatuses',
+          ].contains(path)) {
+            return ok({'items': [], 'totalCount': 0});
+          }
           if (path == '/api/Reports/dashboard') {
             return ok({
               'net': 30,
@@ -182,7 +189,7 @@ void main() {
           ] else
             '/api/Bookings/8/complete',
         ]);
-        await tap(find.text('Nazad'));
+        await tap(find.text('Nazad').last);
         await t.pumpWidget(const SizedBox.shrink());
       },
     );

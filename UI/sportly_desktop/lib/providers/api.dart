@@ -148,7 +148,7 @@ class AuthProvider extends ChangeNotifier {
       body: {'username': username.trim(), 'password': password},
     );
     final j = jsonDecode(utf8.decode(response.bodyBytes)) as Json;
-    if (j['role'] != 'Admin') {
+    if (j['role'] != UserRoles.admin) {
       throw const ApiError(
         'Desktop aplikacija je dostupna samo administratorima.',
       );

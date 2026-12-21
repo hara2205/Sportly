@@ -57,6 +57,14 @@ void main() {
           }
           expect(r.headers['Authorization'], 'Bearer demo');
           if (path == '/api/auth/logout') return http.Response('', 204);
+          if (const [
+            '/api/PaymentStatuses',
+            '/api/PaymentMethods',
+            '/api/RefundStatuses',
+            '/api/BookingStatuses',
+          ].contains(path)) {
+            return ok({'items': [], 'totalCount': 0});
+          }
           if (path == '/api/Reports/dashboard') {
             return ok({
               'net': 120,

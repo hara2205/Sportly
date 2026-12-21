@@ -8,6 +8,8 @@ import '../models/models.dart';
 import '../style.dart';
 import 'venue_widgets.dart';
 import 'court_media.dart';
+import 'directory.dart';
+import '../providers/directory.dart';
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key, required this.courts, this.initialCenter});
@@ -100,6 +102,27 @@ class _CatalogState extends State<CatalogScreen> {
     if (mounted && courts && v == null) await media(saved);
   }
 
+  Future<void> permanentlyDelete(Venue v) async {
+    if (!await confirm(
+          context,
+          'Trajno obrisati teren?',
+          'Teren „${v.name}“ u centru „${v.center}“ bit će trajno uklonjen. Brisanje se ne može poništiti.',
+          'Trajno obriši',
+        ) ||
+        !mounted) {
+      return;
+    }
+    setState(() => loading = true);
+    try {
+      await api.change('Courts/${v.id}/permanent', remove: true);
+      if (mounted) inform(context, 'Teren je trajno obrisan.');
+    } catch (e) {
+      if (mounted) inform(context, problem(e));
+    } finally {
+      if (mounted) await load(page);
+    }
+  }
+
   Future<void> media(Venue v) async {
     await showDialog<void>(
       context: context,
@@ -145,9 +168,11 @@ class _CatalogState extends State<CatalogScreen> {
                 width: 235,
                 child: TextField(
                   controller: query,
+                  maxLength: 100,
                   onSubmitted: (_) => load(),
                   decoration: InputDecoration(
                     isDense: true,
+                    counterText: '',
                     labelText: 'Naziv',
                     suffixIcon: IconButton(
                       tooltip: 'Pretraži',
@@ -248,6 +273,21 @@ class _CatalogState extends State<CatalogScreen> {
                       ],
                     ),
                   ),
+                  if (courts)
+                    Tooltip(
+                      message: v.active
+                          ? 'Prvo deaktivirajte teren.'
+                          : v.photoId != null
+                          ? 'Prvo uklonite fotografije.'
+                          : 'Trajno obriši teren',
+                      child: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        color: red,
+                        onPressed: v.active || v.photoId != null
+                            ? null
+                            : () => permanentlyDelete(v),
+                      ),
+                    ),
                   IconButton(
                     tooltip: 'Uredi',
                     icon: const Icon(Icons.edit_outlined),
@@ -318,6 +358,20 @@ class VenueForm extends StatefulWidget {
 
 class _VenueFormState extends State<VenueForm> {
   final form = GlobalKey<FormState>();
+  late final choices = [...widget.options];
+  Future<void> addCategory() async {
+    final added = await addLookup(
+      context,
+      widget.api.auth,
+      widget.court ? DirectoryKind.sports : DirectoryKind.cities,
+    );
+    if (!mounted || added == null) return;
+    setState(() {
+      choices.insert(0, CenterOption(added));
+      category = choices.first.id;
+    });
+  }
+
   late int? category = widget.court
       ? widget.item?.sportId
       : widget.item?.cityId;
@@ -399,11 +453,22 @@ class _VenueFormState extends State<VenueForm> {
               ),
               if (court)
                 Choice('Centar', widget.centers, center, (id) => center = id),
-              Choice(
-                court ? 'Sport' : 'Grad',
-                widget.options,
-                category,
-                (id) => category = id,
+              Row(
+                children: [
+                  Expanded(
+                    child: Choice(
+                      court ? 'Sport' : 'Grad',
+                      choices,
+                      category,
+                      (id) => category = id,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: court ? 'Dodaj sport' : 'Dodaj grad',
+                    onPressed: busy ? null : addCategory,
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
               ),
               TextFormField(
                 initialValue: v?.details,

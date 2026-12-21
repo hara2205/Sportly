@@ -27,6 +27,14 @@ void main() {
           'profile': {'id': 1, 'firstName': 'Hara', 'lastName': 'Demo'},
         });
       }
+      if (const [
+        '/api/PaymentStatuses',
+        '/api/PaymentMethods',
+        '/api/RefundStatuses',
+        '/api/BookingStatuses',
+      ].contains(path)) {
+        return ok({'items': [], 'totalCount': 0});
+      }
       if (path == '/api/Reports/dashboard') {
         filters = r.url.queryParameters;
         return ok({

@@ -111,8 +111,11 @@ class _ReservationPanelState extends State<ReservationPanel> {
                 )
               else
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('Na čekanju')),
+                  segments: [
+                    ButtonSegment(
+                      value: true,
+                      label: Text(p.label(BookingStatus.pending)),
+                    ),
                     ButtonSegment(value: false, label: Text('Sve')),
                   ],
                   selected: {p.status != null},
@@ -260,7 +263,7 @@ class _ReservationPanelState extends State<ReservationPanel> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   _Status(b.status),
-                                  Text(b.paymentLabel, style: sub),
+                                  Text(p.paymentLabel(b), style: sub),
                                 ],
                               ),
                             ),

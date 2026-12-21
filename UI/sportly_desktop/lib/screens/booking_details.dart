@@ -274,17 +274,17 @@ class _DetailsState extends State<BookingDetails> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${b.method}   ·   ${money.format(b.price)} €',
+                        '${p.methods[b.methodId] ?? b.method}${b.paypal && p.methods.containsKey(b.methodId) ? ' (Sandbox)' : ''}   ·   ${money.format(b.price)} €',
                         style: section,
                       ),
                       Text(
                         pay == null
                             ? b.paymentLabel
-                            : '${pay.label}   ·   ${money.format(pay.amount)} €',
+                            : '${p.payments[pay.status] ?? pay.label}   ·   ${money.format(pay.amount)} €',
                       ),
                       if (b.refundId != null)
                         Text(
-                          b.paymentLabel,
+                          p.paymentLabel(b),
                           style: TextStyle(color: b.refundId == 3 ? red : teal),
                         ),
                       if (pay?.demo == true)

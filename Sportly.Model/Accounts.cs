@@ -63,6 +63,7 @@ public sealed class UserSearch : BaseSearchObject
 
 public sealed class UserDto : ProfileDto
 {
+    public bool HasPhoto { get; init; }
     public int RoleId { get; init; }
     public bool Active { get; init; }
 }

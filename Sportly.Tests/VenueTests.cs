@@ -48,6 +48,23 @@ public sealed partial class ApiTests
     }
 
     [Fact]
+    public async Task OnlyAdminCanRemoveAnUnusedInactiveCourt()
+    {
+        await VenueSeed();
+        await Login();
+        Assert.Equal(Forbidden, (await client.DeleteAsync("/api/Courts/1/permanent")).StatusCode);
+        await Login("desktop","test");
+        Assert.Equal(Conflict, (await client.DeleteAsync("/api/Courts/1/permanent")).StatusCode);
+        Assert.Equal(NoContent, (await client.DeleteAsync("/api/Courts/1")).StatusCode);
+        Assert.Equal(Conflict, (await client.DeleteAsync("/api/Courts/1/permanent")).StatusCode);
+        var draft = new { name = "Prazan", sportId = 1, centerId = 1, description = "Parket", active = false };
+        using var result = await client.PostAsJsonAsync("/api/Courts",draft);
+        var path = "/api/Courts/" + (await result.Content.ReadFromJsonAsync<CourtDto>())!.Id;
+        Assert.Equal(NoContent, (await client.DeleteAsync(path + "/permanent")).StatusCode);
+        Assert.Equal(NotFound, (await client.GetAsync(path)).StatusCode);
+    }
+
+    [Fact]
     public async Task VenueAdministration()
     {
         await VenueSeed();

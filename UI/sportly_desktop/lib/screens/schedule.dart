@@ -164,6 +164,11 @@ class _ScheduleState extends State<ScheduleScreen> {
       padding: const EdgeInsets.all(24),
       children: [
         const Text('Termini', style: headline),
+        if (!busy && id == null)
+          const Text(
+            'Za uređivanje satnice i generisanje termina prvo odaberite teren.',
+            style: sub,
+          ),
         const SizedBox(height: 18),
         Container(
           decoration: panel(),

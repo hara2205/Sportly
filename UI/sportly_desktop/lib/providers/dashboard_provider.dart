@@ -30,13 +30,27 @@ class DashboardProvider extends BaseProvider<Booking> {
   DateTimeRange? bookingRange;
   Map<int, String> statuses = {};
   String label(BookingStatus s) => statuses[s.id] ?? s.label;
-  Future<Map<int, String>> _statuses() async {
-    if (!all || statuses.isNotEmpty) return statuses;
+  Map<int, String> methods = {}, payments = {}, refunds = {};
+  String paymentLabel(Booking b) => b.refundId == null
+      ? b.paymentLabel
+      : 'Povrat · ${refunds[b.refundId] ?? b.paymentLabel}';
+  Future<List<Map<int, String>>> _statuses() async {
+    if (statuses.isNotEmpty) return [statuses, methods, payments, refunds];
+    return Future.wait(
+      [
+        'BookingStatuses',
+        'PaymentMethods',
+        'PaymentStatuses',
+        'RefundStatuses',
+      ].map(_names),
+    );
+  }
 
+  Future<Map<int, String>> _names(String path) async {
     final names = <int, String>{};
     for (int i = 1; ; i++) {
       final data = await auth.request(
-        'BookingStatuses',
+        path,
         query: {'pageSize': '100', 'page': '$i', 'includeTotalCount': 'true'},
       );
       final rows = (data['items'] as List).cast<Json>();
@@ -146,7 +160,10 @@ class DashboardProvider extends BaseProvider<Booking> {
         page = 1;
         return await refresh(reset: true);
       }
-      statuses = labels;
+      statuses = labels[0];
+      methods = labels[1];
+      payments = labels[2];
+      refunds = labels[3];
       stats = Dashboard(summary);
       results = bookings;
       centers = locations;
@@ -181,7 +198,22 @@ class DashboardProvider extends BaseProvider<Booking> {
     refresh(reset: true);
   }
 
-  void navigate(Area next, {int? id}) {
+  final _history = <(Area, int?)>[];
+  bool get canGoBack => _history.isNotEmpty;
+  void back() {
+    if (!canGoBack) return;
+    final (previous, id) = _history.removeLast();
+    navigate(previous, id: id, returning: true);
+  }
+
+  void navigate(Area next, {int? id, bool returning = false}) {
+    if (!returning) {
+      if (next == Area.overview) {
+        _history.clear();
+      } else if ((next, id) != (area, target)) {
+        _history.add((area, target));
+      }
+    }
     final returningFromReports = area == Area.reports;
     if (next != area) {
       bookingRange = null;

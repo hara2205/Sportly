@@ -1,3 +1,8 @@
+abstract final class UserRoles {
+  static const admin = 'Admin', client = 'Client';
+  static const supported = {admin, client};
+}
+
 typedef Json = Map<String, dynamic>;
 
 class SearchResult<T> {

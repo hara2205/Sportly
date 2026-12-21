@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
@@ -28,7 +29,9 @@ class _DirectoryState extends State<DirectoryScreen> {
   SearchResult<Json>? result;
   String? error;
   bool busy = false;
-
+  final photos = <int, Future<Uint8List>>{};
+  List<CenterOption> get assignable =>
+      roles.where((r) => UserRoles.supported.contains(r.name)).toList();
   @override
   void initState() {
     super.initState();
@@ -71,6 +74,7 @@ class _DirectoryState extends State<DirectoryScreen> {
         await load((data.total / 10).ceil().clamp(1, target - 1));
         return;
       }
+      photos.clear();
       setState(() => result = data);
     } catch (e) {
       if (mounted && ticket == revision) setState(() => error = problem(e));
@@ -78,14 +82,21 @@ class _DirectoryState extends State<DirectoryScreen> {
   }
 
   Future<void> edit([Json? row]) async {
-    final saved = await showDialog<bool>(
+    final saved = await showDialog<Json>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _Editor(api, roles, row),
+      builder: (_) => _Editor(api, assignable, row),
     );
-    if (mounted && saved == true) {
-      inform(context, 'Promjene su sačuvane.');
-      load(page);
+    if (mounted && saved != null) {
+      inform(
+        context,
+        row == null ? 'Novi zapis je dodan.' : 'Promjene su sačuvane.',
+      );
+      if (row == null) {
+        query.clear();
+        role = status = null;
+      }
+      load(row == null ? 1 : page);
     }
   }
 
@@ -130,13 +141,24 @@ class _DirectoryState extends State<DirectoryScreen> {
         .firstOrNull
         ?.name;
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: canvas,
-        child: Icon(
-          user ? Icons.person_outline : Icons.label_outline,
-          color: teal,
-        ),
-      ),
+      leading: user && row['hasPhoto'] == true
+          ? ClipOval(
+              child: Cover(
+                photos.putIfAbsent(
+                  row['id'],
+                  () => auth.imageBytes("Users/${row['id']}/thumbnail"),
+                ),
+                width: 40,
+                height: 40,
+              ),
+            )
+          : CircleAvatar(
+              backgroundColor: canvas,
+              child: Icon(
+                user ? Icons.person_outline : Icons.label_outline,
+                color: teal,
+              ),
+            ),
       title: Text(
         user
             ? '${row['firstName']} ${row['lastName']}  ·  @${row['username']}'
@@ -149,8 +171,10 @@ class _DirectoryState extends State<DirectoryScreen> {
               '${row['email']}  ·  ${roleName ?? '—'}  ·  ${active ? 'Aktivan' : 'Neaktivan'}',
               overflow: TextOverflow.ellipsis,
             )
+          : kind == DirectoryKind.roles && !locked
+          ? const Text('Dodatna uloga bez prava pristupa')
           : kind.coded
-          ? Text(row['code'] ?? '')
+          ? Text(fixed ? row['code'] : "${row['code']} · Izvan poslovnog toka")
           : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -201,12 +225,25 @@ class _DirectoryState extends State<DirectoryScreen> {
                 ),
                 const SizedBox(width: 12),
                 FilledButton.icon(
-                  onPressed: data == null ? null : () => edit(),
+                  onPressed:
+                      data == null || (widget.users && assignable.isEmpty)
+                      ? null
+                      : () => edit(),
                   icon: const Icon(Icons.add),
                   label: Text(widget.users ? 'Novi korisnik' : 'Novi zapis'),
                 ),
               ],
             ),
+            if (widget.users && data != null && assignable.isEmpty)
+              const Text(
+                'Za unos korisnika potrebna je uloga Admin ili Client.',
+                style: sub,
+              ),
+            if (kind.coded || kind == DirectoryKind.roles)
+              const Text(
+                'Dodatni zapisi ne mijenjaju prava pristupa, dozvoljene statuse ni načine plaćanja. Sistemski zapisi su zaštićeni od brisanja.',
+                style: sub,
+              ),
             const SizedBox(height: 20),
             Row(
               children: [
@@ -344,6 +381,23 @@ class _DirectoryState extends State<DirectoryScreen> {
   }
 }
 
+Future<Json?> addLookup(
+  BuildContext context,
+  AuthProvider auth,
+  DirectoryKind kind,
+) async {
+  final api = DirectoryProvider(auth, kind);
+  try {
+    return await showDialog<Json>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _Editor(api, const [], null),
+    );
+  } finally {
+    api.dispose();
+  }
+}
+
 class _Editor extends StatefulWidget {
   const _Editor(this.api, this.roles, this.row);
   final DirectoryProvider api;
@@ -416,8 +470,8 @@ class _EditorState extends State<_Editor> {
       error = null;
     });
     try {
-      await widget.api.save(row?['id'], body);
-      if (mounted) Navigator.pop(context, true);
+      final result = await widget.api.save(row?['id'], body);
+      if (mounted) Navigator.pop(context, result);
     } catch (e) {
       if (mounted) {
         setState(() {

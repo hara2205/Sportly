@@ -8,6 +8,13 @@ namespace Sportly.WebAPI.Controllers;
 public sealed class CourtsController(CourtService service)
     : BaseCRUDController<CourtDto,CourtSearch,CourtRequest,CourtRequest>(service)
 {
+    [HttpDelete("{id:int:min(1)}/permanent"), Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> DeleteUnused(int id, CancellationToken ct)
+    {
+        await service.DeleteUnusedAsync(id, ct);
+        return NoContent();
+    }
+
     [HttpPost("search"), Authorize(Roles = Roles.Client)]
     public Task<PageResult<CourtDto>> Search(CourtSearch request, CancellationToken ct) =>
         service.SearchAsync(request, ct);

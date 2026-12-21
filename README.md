@@ -268,6 +268,10 @@ Za test PayPal povrata kreiraj novu Sandbox rezervaciju. Početne demo transakci
 
 Za postojeću Docker instalaciju iz korijena repozitorija pokreni `docker compose up -d --build api` da se primijeni ispravka filtriranja pri promjeni stranice.
 
+Za dodavanje grada ili sporta bez napuštanja forme koristi dugme **+** pored odgovarajućeg polja. **Nazad** vraća prethodni odjeljak, uključujući odabrani centar ili teren pri prelasku između povezanih pregleda.
+
+Za teren koji je korišten isključi **Aktivan** u formi za izmjenu. Samo administrator može trajno obrisati neaktivan teren bez termina, cijena, radnog vremena, slika i povezanih sadržaja. Nakon potvrde Desktop poziva `DELETE /api/Courts/{id}/permanent`. Povezani podaci se ne brišu automatski. Postojeća ruta `DELETE /api/Courts/{id}` i dalje samo deaktivira teren.
+
 ### Korisnici i šifarnici
 
 U odjeljku **Korisnici** pretraži račune po imenu, prezimenu, korisničkom imenu ili e-mailu. Rezultate možeš filtrirati po ulozi i statusu. Pri izmjeni ostavi oba polja lozinke prazna ako želiš zadržati postojeću lozinku. Deaktivirani račun možeš ponovo uključiti kroz opciju **Uredi**. Prijavljeni administrator svoj račun vidi pod oznakom **Vaš račun**.
@@ -282,6 +286,10 @@ U odjeljku **Izvještaji** odaberi sportski centar ili sve centre i period od po
 - **Iskorištenost kapaciteta** prikazuje ponuđene i zauzete termine po sportu i satu početka. Popunjenost se računa prema potvrđenim i završenim rezervacijama. Broj zahtjeva na kartici rezervacija odnosi se na datum kreiranja zahtjeva.
 
 Klikni **Preuzmi PDF** i odaberi lokaciju u Windows dijalogu. Za ispis odaberi **Otvori za ispis**, zatim **Ctrl+P** u podrazumijevanom PDF čitaču.
+
+Za korisnike s fotografijom administrator dobija sličicu do 96 px preko `GET /api/Users/{id}/thumbnail`. Lista vraća oznaku `hasPhoto` bez sadržaja slike ili lokalne putanje.
+
+Samo sistemske uloge Admin i Client omogućavaju pristup aplikacijama i mogu se dodijeliti korisnicima. Dodatne uloge, načini plaćanja i statusi u šifarnicima ne proširuju poslovna pravila. Desktop učitava nazive statusa i načina plaćanja iz API-ja. Nakon unosa korisnika ili zapisa u šifarniku prikazuje se prva stranica bez filtera.
 
 ### Provjera i izrada Windows paketa
 

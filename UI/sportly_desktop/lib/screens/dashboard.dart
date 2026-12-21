@@ -139,6 +139,13 @@ class DashboardScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (p.canGoBack)
+                  TextButton.icon(
+                    onPressed: p.back,
+                    style: TextButton.styleFrom(foregroundColor: mint),
+                    icon: const Icon(Icons.arrow_back),
+                    label: Text(small ? '' : 'Nazad'),
+                  ),
                 if (!small) ...[
                   const Divider(color: Colors.white24),
                   const SizedBox(height: 14),

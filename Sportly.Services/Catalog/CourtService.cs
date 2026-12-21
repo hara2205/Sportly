@@ -117,6 +117,23 @@ public sealed class CourtService(SportlyContext db, TypeAdapterConfig maps, ICur
         court.Active = false;
     }
 
+    public async Task DeleteUnusedAsync(int id, CancellationToken ct)
+    {
+        await using var tx = await Db.BeginCatalogAsync(ct);
+        var court = await Set.SingleOrDefaultAsync(c => c.Id == id, ct) ?? throw new NotFoundException();
+        if (court.Active) throw new ConflictException("Prvo deaktivirajte teren.");
+        if (await Db.TimeSlots.AnyAsync(s => s.CourtId == id, ct) ||
+            await Db.Rates.AnyAsync(r => r.CourtId == id, ct) ||
+            await Db.OpeningHours.AnyAsync(h => h.CourtId == id, ct))
+            throw new ConflictException("Teren ima termine, cijene ili radno vrijeme. Ostavite ga neaktivnim radi čuvanja historije.");
+        if (await Db.CourtPhotos.AnyAsync(p => p.CourtId == id, ct) ||
+            await Db.CourtAmenities.AnyAsync(a => a.CourtId == id, ct))
+            throw new ConflictException("Prije brisanja uklonite slike i povezane sadržaje terena.");
+        Set.Remove(court);
+        await Db.SaveChangesAsync(ct);
+        if (tx != null) await tx.CommitAsync(ct);
+    }
+
     public async Task SetAmenitiesAsync(int id, AmenitiesRequest input, CancellationToken ct)
     {
         await Db.RequireCourtAsync(id, true, ct);

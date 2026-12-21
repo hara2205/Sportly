@@ -14,6 +14,7 @@ void main() {
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
     var enabled = true;
+    var deleted = false;
     var renamed = false;
     final client = MockClient((r) async {
       http.Response ok(Object o) =>
@@ -27,6 +28,14 @@ void main() {
           'token': 'test',
           'profile': {'firstName': 'Hara', 'lastName': 'Demo'},
         });
+      }
+      if (const [
+        '/api/PaymentStatuses',
+        '/api/PaymentMethods',
+        '/api/RefundStatuses',
+        '/api/BookingStatuses',
+      ].contains(path)) {
+        return ok({'items': [], 'totalCount': 0});
       }
       if (path == '/api/Reports/dashboard') {
         return ok({
@@ -66,7 +75,13 @@ void main() {
           {'id': 1, 'name': 'Tenis'},
         ]);
       }
+      if (path == '/api/Courts/7/permanent') {
+        expect(r.method, 'DELETE');
+        deleted = true;
+        return http.Response('', 204);
+      }
       if (path == '/api/Courts') {
+        if (deleted) return page([]);
         return page([
           {
             'id': 7,
@@ -78,7 +93,7 @@ void main() {
             'sport': 'Tenis',
             'sportId': 1,
             'description': 'Šljaka',
-            'active': true,
+            'active': false,
           },
         ]);
       }
@@ -139,6 +154,14 @@ void main() {
     await tap(find.text('Radno vrijeme i cijene'));
     expect(find.text('15.00'), findsOneWidget);
     await tap(find.text('Odustani'));
+    await tap(find.text('Nazad'));
+    await tap(find.byTooltip('Trajno obriši teren'));
+    await tap(find.text('Odustani'));
+    expect(deleted, isFalse);
+    await tap(find.byTooltip('Trajno obriši teren'));
+    await tap(find.text('Trajno obriši'));
+    expect(deleted, isTrue);
+    expect(find.text('Tenis A'), findsNothing);
     await t.pumpWidget(const SizedBox.shrink());
   });
 

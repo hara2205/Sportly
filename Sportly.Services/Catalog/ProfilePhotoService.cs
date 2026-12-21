@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
 using Microsoft.Extensions.Logging;
 using Sportly.Services.Database;
 
@@ -7,13 +9,29 @@ namespace Sportly.Services.Catalog;
 public sealed class ProfilePhotoService(SportlyContext db, ICurrentUser actor, GalleryPaths paths,
     GalleryService images, ILogger<ProfilePhotoService> logger)
 {
-    private string? PathFor(string? key)
+    private string? PathFor(string? key, int? userId = null)
     {
-        var prefix = $"user-{actor.Id}-";
+        var prefix = $"user-{userId ?? actor.Id}-";
         if (key == null || key.Length != prefix.Length + 36 ||
             !key.StartsWith(prefix, StringComparison.Ordinal) || !key.EndsWith(".jpg", StringComparison.Ordinal) ||
             !Guid.TryParseExact(key[prefix.Length..^4], "N", out _)) return null;
         return Path.Combine(paths.Uploads, key);
+    }
+
+    public async Task<byte[]> ThumbnailAsync(int id, CancellationToken ct)
+    {
+        var key = await db.Users.Where(u => u.Id == id).Select(u => u.PhotoPath).SingleOrDefaultAsync(ct);
+        var file = PathFor(key, id);
+        if (file == null || !File.Exists(file)) throw new NotFoundException();
+        try
+        {
+            using var image = await Image.LoadAsync(file, ct);
+            image.Mutate(x => x.Resize(new ResizeOptions { Mode = ResizeMode.Max, Size = new Size(96,96) }));
+            using var buffer = new MemoryStream();
+            await image.SaveAsJpegAsync(buffer, ct);
+            return buffer.ToArray();
+        }
+        catch (FileNotFoundException) { throw new NotFoundException(); }
     }
 
     public async Task<byte[]> ReadAsync(CancellationToken ct)

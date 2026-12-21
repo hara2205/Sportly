@@ -17,15 +17,15 @@ enum DirectoryKind {
   final int fixedCount;
   bool get coded => fixedCount > 0;
   bool protectedRole(Json row) =>
-      this == roles && const ['Admin', 'Client'].contains(row['name']);
+      this == roles && UserRoles.supported.contains(row['name']);
 }
 
 class DirectoryProvider extends BaseProvider<Json> {
   DirectoryProvider(AuthProvider session, this.kind)
     : super(session, kind.path, (j) => j);
   final DirectoryKind kind;
-  Future<void> save(int? id, Json fields) async {
-    await auth.request(
+  Future<Json> save(int? id, Json fields) async {
+    return auth.request(
       id == null ? endpoint : '$endpoint/$id',
       method: id == null ? 'POST' : 'PUT',
       body: fields,

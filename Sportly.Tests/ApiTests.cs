@@ -194,6 +194,22 @@ public sealed partial class ApiTests : IDisposable
     }
 
     [Fact]
+    public async Task CustomRoleIsNotAnApplicationPermission()
+    {
+        await Seed();
+        await Login("desktop","test");
+        using var added = await client.PostAsJsonAsync("/api/Roles", new { name = "Trener" });
+        Assert.Equal(Created, added.StatusCode);
+        var role = await added.Content.ReadFromJsonAsync<LookupDto>();
+        using var account = await client.PostAsJsonAsync("/api/Users", new
+        {
+            username = "coach", email = "coach@example.invalid", firstName = "Ema", lastName = "Demo",
+            password = "Demo2026!", roleId = role!.Id
+        });
+        Assert.Equal(BadRequest, account.StatusCode);
+    }
+
+    [Fact]
     public async Task AdminCanEditWithoutChangingPasswordAndDeactivate()
     {
         await Seed();

@@ -22,8 +22,8 @@ public sealed class UserService(SportlyContext db, TypeAdapterConfig maps, ICurr
     private async Task ValidateAsync(ProfileRequest request, int roleId, string email, int id, CancellationToken ct)
     {
         AccountRules.ValidateProfile(request);
-        if (!await Db.Roles.AnyAsync(r => r.Id == roleId, ct))
-            throw new BusinessException("Odabrana uloga ne postoji.");
+        if (!await Db.Roles.AnyAsync(r => r.Id == roleId && (r.Name == Roles.Admin || r.Name == Roles.Client), ct))
+            throw new BusinessException("Računu možete dodijeliti samo ulogu Admin ili Client.");
         if (await Set.AnyAsync(u => u.Email == email && u.Id != id, ct))
             throw new ConflictException("E-mail je već u upotrebi.");
     }
