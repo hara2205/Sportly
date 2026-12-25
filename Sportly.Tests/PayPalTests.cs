@@ -54,7 +54,7 @@ public sealed partial class ApiTests
                     Assert.True(Approved);
                     if (Blocked) return new HttpResponseMessage(UnprocessableEntity)
                     {
-                        Content = JsonContent.Create(new { details = new[] { new { issue = "COMPLIANCE_VIOLATION" } } })
+                        Content = JsonContent.Create(new { debug_id = "ab123456789cd", details = new[] { new { issue = "COMPLIANCE_VIOLATION" } } })
                     };
                     captured = true;
                     Captures++;
@@ -225,6 +225,7 @@ public sealed partial class ApiTests
             Assert.Equal(OK, response.StatusCode);
             Assert.True(response.Headers.CacheControl!.NoStore);
             Assert.DoesNotContain("UNTRUSTED123", await response.Content.ReadAsStringAsync());
+            Assert.Contains("sportly://paypal/" + route, await response.Content.ReadAsStringAsync());
         }
         Assert.Equal(0, paypal.Captures);
         Assert.Equal(0, paypal.Refunds);
@@ -251,6 +252,7 @@ public sealed partial class ApiTests
         var response = await client.PostAsync(path+"/paypal/capture",null);
         Assert.Equal(UnprocessableEntity,response.StatusCode);
         Assert.Contains("COMPLIANCE_VIOLATION",await response.Content.ReadAsStringAsync());
+        Assert.Contains("Debug ID: ab123456789cd",await response.Content.ReadAsStringAsync());
         var status = await client.GetFromJsonAsync<SettlementDto>(path);
         Assert.Equal(PaymentStates.Failed,status!.PaymentStatusId);
         Assert.Null(status.TransactionId);

@@ -153,6 +153,17 @@ Ova faza zapisuje notifikacije i poruke u OutboxMessage. Worker šalje e-mail s 
 
 ## PayPal Sandbox i povrati
 
+### Plaćanje na Android emulatoru
+
+Za razvojni API na portu 5000 i povratne adrese na localhostu pokreni `adb reverse tcp:5000 tcp:5000` nakon pokretanja emulatora. Ako je povezano više uređaja, odaberi emulator pomoću `adb -s emulator-5554 reverse tcp:5000 tcp:5000` s odgovarajućim serijskim brojem. Potreban je Android preglednik. API zahtjevi aplikacije i dalje koriste `10.0.2.2`.
+
+1. Kao mobilni klijent odaberi slobodan termin i PayPal Sandbox. Potvrdi rezervaciju pa odaberi **Nastavi na PayPal** i **Otvori PayPal Sandbox**.
+2. Odobri isključivo testnu uplatu pomoću Personal Sandbox računa kupca. Na povratnoj stranici odaberi **Vrati se u Sportly**. Ako se aplikacija zatvorila, prijavi se istim korisnikom.
+3. Provjeri broj rezervacije i iznos, zatim odaberi **Dovrši uplatu** i **Potvrdi uplatu**. Aplikacija prikazuje **Plaćeno** tek nakon provjere na serveru. U slučaju prekida veze prvo provjeri status.
+4. Provjeri i odustajanje. Povratne veze `sportly://paypal/return` i `sportly://paypal/cancel` ne izvršavaju naplatu ni otkazivanje rezervacije. Za nastavak nakon zatvaranja aplikacije Android lokalno pamti ID zadnje otvorene rezervacije po korisniku.
+
+### Provjera putem API-ja
+
 API se povezuje isključivo na api-m.sandbox.paypal.com. Koristi [PayPal OAuth](https://developer.paypal.com/api/rest/authentication/), [Orders v2](https://developer.paypal.com/api/orders/v2) i [Payments v2](https://developer.paypal.com/api/payments/v2). Nema simulirane uspješne naplate u API-ju. Testni HTTP odgovori nalaze se samo u Sportly.Tests.
 
 1. Nakon ažuriranja zaustaviti prethodni API. U razvojnom okruženju pokrenuti `dotnet run --project Sportly.WebAPI --launch-profile Sportly -- --init-demo`. Migracija SandboxReconciliation dodaje jedinstveni ključ pokušaja plaćanja i termine ponovnih provjera. Postojeći demo podaci ostaju sačuvani.

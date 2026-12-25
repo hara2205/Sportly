@@ -10,13 +10,20 @@ enum PaymentMethod {
 }
 
 class Booking {
+  final String court;
+  bool get payable =>
+      method == PaymentMethod.paypal &&
+      status == 1 &&
+      !paid &&
+      (deadline == null || deadline!.isAfter(DateTime.now()));
   final int id, slotId, status;
   final PaymentMethod method;
   final num amount;
   final bool paid;
   final DateTime? deadline;
   Booking.fromJson(Json j)
-    : id = j['id'],
+    : court = j['court'] ?? '',
+      id = j['id'],
       slotId = j['timeSlotId'],
       status = j['statusId'],
       method = PaymentMethod.values.firstWhere((m) => m.id == j['methodId']),

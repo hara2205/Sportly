@@ -1,3 +1,8 @@
+import 'package:provider/provider.dart';
+
+import '../providers/paypal_provider.dart';
+import '../screens/paypal_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../screens/account_screen.dart';
@@ -12,6 +17,52 @@ class MasterScreen extends StatefulWidget {
 
 class _MasterState extends State<MasterScreen> {
   int tab = 0;
+  bool opening = false;
+  @override
+  void initState() {
+    super.initState();
+    PayPalProvider.channel.setMethodCallHandler((call) async {
+      if (call.method == 'changed' && mounted) {
+        await resumePayment();
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        resumePayment();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    PayPalProvider.channel.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  Future<void> resumePayment() async {
+    final provider = context.read<PayPalProvider>();
+    final refresh = provider.onReturn;
+    if (refresh != null) {
+      await refresh();
+      return;
+    }
+    if (opening) {
+      return;
+    }
+    opening = true;
+    try {
+      final id = await provider.pending();
+      if (mounted && id > 0 && provider.onReturn == null) {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => PayPalScreen(id: id)),
+        );
+      }
+    } finally {
+      opening = false;
+    }
+  }
+
   void select(int i) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => tab = i);

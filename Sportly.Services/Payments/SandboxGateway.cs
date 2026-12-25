@@ -25,8 +25,9 @@ public sealed class SandboxOptions
 public record SandboxOrder(string Id, string Status, string? ApprovalUrl, string? CaptureId, string? CaptureStatus);
 public record SandboxRefund(string Id, string Status);
 
-internal sealed class CaptureBlockedException() : BusinessException(
-    "PayPal je odbio naplatu (COMPLIANCE_VIOLATION). Obratite se PayPal podršci.", 422);
+internal sealed class CaptureBlockedException(string? debugId) : BusinessException(
+    "PayPal je odbio naplatu (COMPLIANCE_VIOLATION). Obratite se PayPal podršci." +
+    (debugId == null ? "" : $" Debug ID: {debugId}"), 422);
 
 public sealed class SandboxGateway(HttpClient http, SandboxOptions options)
 {
@@ -69,7 +70,13 @@ public sealed class SandboxGateway(HttpClient http, SandboxOptions options)
                     && details.ValueKind == JsonValueKind.Array && details.EnumerateArray().Any(d =>
                         d.ValueKind == JsonValueKind.Object && d.TryGetProperty("issue", out var issue)
                         && issue.ValueKind == JsonValueKind.String && issue.GetString() == "COMPLIANCE_VIOLATION"))
-                    throw new CaptureBlockedException();
+                {
+                    var id = error.TryGetProperty("debug_id", out var value) && value.ValueKind == JsonValueKind.String
+                        ? value.GetString() : null;
+                    if (string.IsNullOrWhiteSpace(id) && response.Headers.TryGetValues("PayPal-Debug-Id", out var ids))
+                        id = ids.FirstOrDefault();
+                    throw new CaptureBlockedException(id != null && Regex.IsMatch(id, @"\A[a-zA-Z0-9_-]{1,64}\z") ? id : null);
+                }
             }
             if (!response.IsSuccessStatusCode)
                 throw new BusinessException($"PayPal Sandbox nije potvrdio zahtjev (HTTP {(int)response.StatusCode}).", 502);

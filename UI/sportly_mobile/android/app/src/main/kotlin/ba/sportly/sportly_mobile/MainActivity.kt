@@ -11,8 +11,69 @@ class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
     private val pickPhoto = 501
 
+    private val checkout by lazy { getSharedPreferences("sportly_checkout", MODE_PRIVATE) }
+    private var paymentChannel: MethodChannel? = null
+
+    // A deep link can only request a status check, never trigger a charge.
+    private fun receiveReturn(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val event = when (intent.dataString) {
+            "sportly://paypal/return" -> "return"
+            "sportly://paypal/cancel" -> "cancel"
+            else -> return
+        }
+        checkout.edit().putString("event", event).apply()
+        paymentChannel?.invokeMethod("changed", null)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        receiveReturn(intent)
+    }
+
+    private fun setupPayments(engine: FlutterEngine) {
+        receiveReturn(intent)
+        paymentChannel = MethodChannel(engine.dartExecutor.binaryMessenger, "sportly/paypal").also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                val owner = call.argument<String>("owner")
+                val key = "booking:" + owner
+                when (call.method) {
+                    "pending" -> result.success(checkout.getInt(key, 0))
+                    "event" -> {
+                        result.success(checkout.getString("event", null))
+                        checkout.edit().remove("event").apply()
+                    }
+                    "clear" -> {
+                        if (checkout.getInt(key, 0) == call.argument<Int>("id")) {
+                            checkout.edit().remove(key).apply()
+                        }
+                        result.success(null)
+                    }
+                    "open" -> {
+                        val url = android.net.Uri.parse(call.argument<String>("url") ?: "")
+                        val id = call.argument<Int>("id") ?: 0
+                        if (url.scheme != "https" || url.encodedAuthority !in
+                            setOf("www.sandbox.paypal.com", "sandbox.paypal.com") || id <= 0 || owner.isNullOrEmpty()) {
+                            result.error("invalid", "Neispravna adresa PayPal Sandboxa.", null)
+                        } else {
+                            try {
+                                checkout.edit().putInt(key, id).remove("event").apply()
+                                startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE))
+                                result.success(null)
+                            } catch (e: android.content.ActivityNotFoundException) {
+                                result.error("browser", "Na emulatoru nema preglednika za PayPal.", null)
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        setupPayments(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sportly/profile")
             .setMethodCallHandler { call, result ->
                 when {

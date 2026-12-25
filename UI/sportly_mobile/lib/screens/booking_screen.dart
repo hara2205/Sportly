@@ -1,3 +1,5 @@
+import 'paypal_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -197,7 +199,7 @@ class _BookingScreen extends State<BookingScreen> {
                   ),
                 Text(
                   paypal
-                      ? 'Termin se čuva do 15 minuta, najkasnije do početka termina. Ova verzija kreira zahtjev bez naplate.'
+                      ? 'Termin se čuva do 15 minuta, najkasnije do početka termina. Nakon kreiranja rezervacije nastavite na PayPal Sandbox.'
                       : 'Zahtjev čeka potvrdu administratora. Plaćanje je u centru.',
                 ),
                 const SizedBox(height: 18),
@@ -219,6 +221,23 @@ class _BookingScreen extends State<BookingScreen> {
                     paypal
                         ? 'Zahtjev je zaprimljen. Rezervacija čeka PayPal uplatu.'
                         : 'Zahtjev je zaprimljen. Čeka se potvrda administratora.',
+                  ),
+                if (booking.payable)
+                  FilledButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            await Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PayPalScreen(id: booking.id),
+                              ),
+                            );
+                            if (mounted && api.token != null) {
+                              await check();
+                            }
+                          },
+                    child: const Text('Nastavi na PayPal'),
                   ),
                 if (limit != null && paypal && !booking.paid)
                   Text(
