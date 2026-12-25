@@ -43,10 +43,12 @@ class CourtPage {
 }
 
 class Slot {
+  final int id;
   final String time, status;
   final num price;
   Slot.fromJson(Json j)
-    : time = (j['localStart'] as String).substring(11, 16),
+    : id = j['id'],
+      time = (j['localStart'] as String).substring(11, 16),
       status = j['status'],
       price = j['hourlyPrice'];
   bool get free => status == 'Available';

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import 'providers/auth_provider.dart';
+import 'providers/booking_provider.dart';
 import 'screens/account_screen.dart';
 import 'layouts/brand.dart';
 import 'layouts/master_screen.dart';
@@ -18,6 +19,9 @@ class SportlyMobile extends StatelessWidget {
   Widget build(BuildContext context) => MultiProvider(
     providers: [
       ChangeNotifierProvider(create: (_) => AuthProvider(client)),
+      ChangeNotifierProvider(
+        create: (c) => BookingProvider(c.read<AuthProvider>()),
+      ),
       ChangeNotifierProvider(
         create: (c) => CourtProvider(c.read<AuthProvider>()),
       ),

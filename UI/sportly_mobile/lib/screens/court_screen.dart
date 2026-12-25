@@ -8,7 +8,7 @@ import '../models/court.dart';
 import '../models/profile.dart';
 import '../providers/auth_provider.dart';
 import '../providers/court_provider.dart';
-import 'availability.dart';
+import 'court_details.dart';
 import 'filters.dart';
 
 class CourtScreen extends StatefulWidget {
@@ -281,11 +281,9 @@ class _CardState extends State<CourtCard> {
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          builder: (_) => Availability(court: c),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => CourtDetails(court: c)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -357,7 +355,7 @@ class _CardState extends State<CourtCard> {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const Text(
-                        'Vidi termine →',
+                        'Detalji i termini',
                         style: TextStyle(
                           color: teal,
                           fontWeight: FontWeight.bold,

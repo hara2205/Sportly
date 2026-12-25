@@ -44,11 +44,16 @@ void main() {
                   },
                 ],
               });
+            case '/api/Courts/3/photos':
+            case '/api/Courts/3/amenities':
+            case '/api/Courts/3/rates':
+              return ok({'items': []});
             case '/api/Courts/3/slots':
               return ok({
                 'items': [
                   for (final status in ['Occupied', 'Available'])
                     {
+                      'id': status == 'Available' ? 55 : 54,
                       'status': status,
                       'localStart': '2026-12-22T16:00:00+01:00',
                       'hourlyPrice': 15,
@@ -85,11 +90,12 @@ void main() {
     await tap(find.text('Prijavi se'));
     expect(find.text('Omiljeni sport'), findsOneWidget);
     await tap(find.text('Arena'));
+    await tap(find.text('Termini'));
     await tap(find.textContaining('Zauzeto'));
     expect(find.textContaining('Ukupno'), findsNothing);
     await tap(find.textContaining('Slobodno'));
     expect(find.textContaining('Ukupno 15,00 €'), findsOneWidget);
-    await tap(find.byType(CloseButton));
+    await tap(find.byType(BackButton));
     await tap(find.text('Tereni'));
     await t.enterText(find.byType(TextField), 'Arena');
     await tap(find.byTooltip('Filteri'));

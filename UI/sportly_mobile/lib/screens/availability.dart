@@ -1,9 +1,12 @@
+import 'booking_screen.dart';
+import '../models/details.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/court.dart';
 import '../providers/court_provider.dart';
-import 'court_screen.dart' show retry, heading;
+import 'court_screen.dart' show retry;
 import '../layouts/brand.dart';
 
 class Availability extends StatefulWidget {
@@ -17,6 +20,7 @@ class _Availability extends State<Availability> {
   DateTime day = DateUtils.dateOnly(DateTime.now());
   late final api = context.read<CourtProvider>();
   late Future<List<Slot>> slots = load();
+  late Future<List<Rate>> rates = api.rates(widget.court.id, day);
   final scroll = ScrollController();
   @override
   void dispose() {
@@ -31,6 +35,7 @@ class _Availability extends State<Availability> {
     day = date;
     selected = null;
     slots = load();
+    rates = api.rates(widget.court.id, day);
   });
   String get date => '${day.day}. ${day.month}. ${day.year}.';
   @override
@@ -38,19 +43,12 @@ class _Availability extends State<Availability> {
     final today = DateUtils.dateOnly(DateTime.now());
     final last = DateTime(today.year + 1, today.month, today.day);
     return FractionallySizedBox(
-      heightFactor: .89,
+      heightFactor: 1,
       child: SafeArea(
         child: ListView(
           controller: scroll,
           padding: const EdgeInsets.all(16),
           children: [
-            Row(
-              children: [
-                Expanded(child: Text(widget.court.name, style: heading)),
-                const CloseButton(),
-              ],
-            ),
-            Text(widget.court.description),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -111,6 +109,52 @@ class _Availability extends State<Availability> {
                   ),
                 ),
               ),
+            if (selected != null)
+              FilledButton(
+                onPressed: () async {
+                  await Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BookingScreen(
+                        court: widget.court,
+                        day: day,
+                        slot: selected!,
+                      ),
+                    ),
+                  );
+                  if (mounted) {
+                    refresh(day);
+                  }
+                },
+                child: const Text('Nastavi na rezervaciju'),
+              ),
+            FutureBuilder<List<Rate>>(
+              future: rates,
+              builder: (_, s) {
+                if (s.connectionState != ConnectionState.done) {
+                  return const LinearProgressIndicator();
+                }
+                if (s.hasError) {
+                  return retry(
+                    s.error,
+                    () =>
+                        setState(() => rates = api.rates(widget.court.id, day)),
+                  );
+                }
+                return ExpansionTile(
+                  title: const Text('Cjenovnik za dan'),
+                  children: [
+                    if (s.requireData.isEmpty)
+                      const Text('Nema cijena za odabrani dan.'),
+                    for (final r in s.requireData)
+                      ListTile(
+                        title: Text('${r.from}:00 – ${r.to}:00'),
+                        trailing: Text('${euros(r.price)} / h'),
+                      ),
+                  ],
+                );
+              },
+            ),
             FutureBuilder<List<Slot>>(
               future: slots,
               builder: (_, s) {

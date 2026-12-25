@@ -1,3 +1,5 @@
+import '../models/details.dart';
+
 import 'dart:typed_data';
 
 import '../models/court.dart';
@@ -53,4 +55,45 @@ class CourtProvider extends BaseProvider<CourtPage> {
       }
     }
   }
+
+  Future<List<Json>> _all(String path) async {
+    final rows = <Json>[];
+    for (int page = 1; ; page++) {
+      final separator = path.contains('?') ? '&' : '?';
+      final j = read(
+        await send(
+          '$path${separator}page=$page&pageSize=100&includeTotalCount=true',
+        ),
+      );
+      rows.addAll((j['items'] as List).cast<Json>());
+      if (j['items'].length < 100 || rows.length >= j['totalCount']) {
+        return rows;
+      }
+    }
+  }
+
+  Future<CourtInfo> info(int id) async {
+    final lists = await Future.wait([
+      _all('Courts/$id/photos'),
+      _all('Courts/$id/amenities'),
+    ]);
+    return CourtInfo(lists.first, lists.last);
+  }
+
+  Future<Uint8List> galleryPhoto(int id, int photo) async =>
+      (await send('Courts/$id/photos/$photo?thumbnail=false')).bodyBytes;
+  Future<List<Rate>> rates(int id, DateTime day) async {
+    final date = day.toIso8601String().split('T').first;
+    return (await _all('Courts/$id/rates?on=$date&isoDay=${day.weekday}'))
+        .map(Rate.fromJson)
+        .toList();
+  }
+
+  Future<ReviewPage> reviews(int id, int page) async => ReviewPage.fromJson(
+    read(
+      await send(
+        'Courts/$id/reviews?page=$page&pageSize=5&includeTotalCount=true',
+      ),
+    ),
+  );
 }
