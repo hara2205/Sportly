@@ -20,6 +20,15 @@ class Booking {
   final PaymentMethod method;
   final num amount;
   final bool paid;
+  final DateTime? start;
+  final bool canCancel;
+  final int? refund;
+  String? get refundLabel => switch (refund) {
+    1 => 'Povrat na čekanju',
+    2 => 'Novac vraćen',
+    3 => 'Povrat nije uspio. Obratite se centru.',
+    _ => null,
+  };
   final DateTime? deadline;
   Booking.fromJson(Json j)
     : court = j['court'] ?? '',
@@ -29,6 +38,9 @@ class Booking {
       method = PaymentMethod.values.firstWhere((m) => m.id == j['methodId']),
       amount = j['quotedAmount'],
       paid = j['isPaid'],
+      start = DateTime.tryParse(j['startUtc'] ?? '')?.toLocal(),
+      canCancel = (j['allowedActions'] as List?)?.contains('Cancel') ?? false,
+      refund = j['refundStatusId'],
       deadline = DateTime.tryParse(j['holdUntilUtc'] ?? '')?.toLocal();
   String get label => switch (status) {
     1 => 'Na čekanju',

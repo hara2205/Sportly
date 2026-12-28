@@ -22,6 +22,23 @@ class BookingProvider extends BaseProvider<Booking> {
   }
 
   Future<Booking> status(int id) => getByPath('Bookings/$id');
+  static const pageSize = 10;
+  Future<({List<Booking> items, int total})> list(int page, int status) async {
+    final filter = status == 0 ? '' : '&statusId=$status';
+    final data = read(
+      await send(
+        'Bookings?page=$page&pageSize=$pageSize&includeTotalCount=true$filter',
+      ),
+    );
+    return (
+      items: (data['items'] as List).cast<Json>().map(decode).toList(),
+      total: data['totalCount'] as int,
+    );
+  }
+
+  Future<Booking> cancel(int id) async =>
+      decode(read(await send('Bookings/$id/cancel', method: 'POST', body: {})));
+
   // A lost response must not trigger another POST.
   Future<Booking?> existing(int court, String date, int slot) async {
     for (int page = 1; ; page++) {

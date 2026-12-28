@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../screens/account_screen.dart';
 import '../screens/court_screen.dart';
 import 'brand.dart';
+import '../screens/bookings_screen.dart';
 
 class MasterScreen extends StatefulWidget {
   const MasterScreen({super.key});
@@ -72,10 +73,12 @@ class _MasterState extends State<MasterScreen> {
   Widget build(BuildContext context) => PopScope(
     canPop: tab == 0,
     onPopInvokedWithResult: (ok, _) {
-      if (!ok && tab == 1) select(0);
+      if (!ok && (tab == 1 || tab == 2)) select(0);
     },
     child: Scaffold(
       body: tab == 2
+          ? const BookingsScreen()
+          : tab == 3
           ? AccountScreen(onHome: () => select(0))
           : CourtScreen(key: ValueKey(tab), home: tab == 0, switchTab: select),
       bottomNavigationBar: NavigationBar(
@@ -93,6 +96,10 @@ class _MasterState extends State<MasterScreen> {
           NavigationDestination(
             icon: Icon(Icons.sports_tennis),
             label: 'Tereni',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.event_note_outlined),
+            label: 'Rezervacije',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
