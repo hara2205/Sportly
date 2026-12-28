@@ -10,7 +10,7 @@ Seminarski rad iz Razvoja softvera II za 2025/26. Sportly povezuje korisnike koj
 | Android | mobile | test |
 
 1. Preuzmite izvorni kod za isti tag kao i build. Raspakujte ZIP s aplikacijama u zaseban direktorij. Potrebni su Docker Desktop s Linux kontejnerima i Android emulator.
-2. Ako su priložene arhive `.env-tajne.zip`, raspakujte svaku u njen direktorij koristeći 7-Zip i šifru s DLWMS-a. Provjerite da postoje `.env` uz `docker-compose.yml` i `Sportly.WebAPI/.env`. Za samostalnu pripremu slijedite upute za lokalnu konfiguraciju i Docker ispod.
+2. Priložene arhive `.env-tajne.zip` raspakujte svaku u njen direktorij koristeći 7-Zip i šifru s DLWMS-a. Provjerite da postoje `.env` uz `docker-compose.yml` i `Sportly.WebAPI/.env`. Za samostalnu pripremu slijedite upute za lokalnu konfiguraciju i Docker ispod.
 3. Pregledajte [Microsoftove uslove](https://go.microsoft.com/fwlink/?linkid=857698). Nakon prihvatanja koristite `ACCEPT_EULA=Y` u korijenskom `.env`. U korijenu pokrenite `docker compose up --build -d`, pa `docker compose ps -a`. Servis `init` nakon migracija i demo podataka treba završiti kodom 0. Sačekajte da `api` i `worker` budu pokrenuti.
 4. Pokrenite `Release/sportly_desktop.exe` iz raspakovanog direktorija zajedno s DLL datotekama i folderom `data`. Desktop release se spaja na `http://localhost:5000`.
 5. Instalirajte `app-release.apk` na pokrenuti Android emulator. API je na `http://10.0.2.2:5000`. Za povratak iz PayPal preglednika pokrenite `adb reverse tcp:5000 tcp:5000`. Koristite isključivo Personal Sandbox kupca odvojenog od prodavca. Za test bez PayPala odaberite plaćanje u centru.
@@ -26,21 +26,6 @@ Prije objave testirajte obje aplikacije iz raspakovanog ZIP-a. Na nacrt GitHub R
 
 - Flutter za Android — pretraga terena, kalendar dostupnosti, rezervacije, PayPal, historija, otkazivanje i refundacije, preporuke po kosinusnoj sličnosti i obavijesti.
 - Flutter za Windows — pregled poslovanja, upravljanje terenima, terminima, cijenama, rezervacijama i refundacijama te PDF izvještaji.
-
-## Kontrolna lista za razvoj i predaju
-
-- [x] Tema je uslovno odobrena.
-- [ ] U prijavi povezati stavke sadržaja s poglavljima i provjeriti svaki link.
-- [ ] Uskladiti poglavlja, prototipe i numeraciju slika s tokom korištenja aplikacije. Prvo prikazati pretragu i filtriranje, zatim detalje terena i rezervaciju.
-- [ ] Nakon zadnjeg prototipa dodati zaključak o tome kako rezervacija korisnika utiče na raspored i rad administratora.
-- [ ] Uz završeni rad predati ažuriranu prijavu.
-- [x] Provjeriti da model ima najmanje 10 poslovnih tabela bez referentnih tabela.
-- [x] Odvojiti RabbitMQ worker u zaseban Docker servis. Provjeriti pokretanje kroz Docker Compose.
-- [ ] Testirati autorizaciju po ulogama i vlasništvu, paginaciju i automatsko osvježavanje obavijesti.
-- [ ] Omogućiti preuzimanje i ispis najmanje dva PDF izvještaja.
-- [ ] Dokumentovati algoritam preporuke i provjeriti sve funkcionalnosti iz prijave.
-- [ ] Objaviti izvorni kod bez tajni. Buildove predati kroz GitHub Release. Za finalnu predaju uključiti Immutable Releases prije objave.
-- [ ] Na DLWMS predati link na tačan release. Nakon roka ne mijenjati repozitorij ni release.
 
 ## Baza podataka
 
@@ -87,7 +72,7 @@ Treća komanda primjenjuje EF migracije, zatim u transakciji puni praznu bazu 22
 | Desktop administrator | desktop | test |
 | Mobilni klijent | mobile | test |
 
-Nalozi su samo za razvoj. Prijava kroz API je dostupna. Prva Windows verzija podržava prijavu administratora, pregled poslovanja i rad sa zahtjevima. Lozinke u bazi su BCrypt hash vrijednosti. Testni podaci uključuju 12 terena, 7.560 satnih termina od 14 dana prije do 30 dana poslije inicijalizacije, 228 rezervacija, 216 pokušaja naplate, 12 povrata i 168 recenzija. Galerije koriste lokalne SVG ilustracije. Podaci s prefiksom DEMO predstavljaju historiju za testiranje izvještaja i ne smiju se slati PayPal servisu. Za Sandbox kreirati novu rezervaciju prema uputama niže.
+Nalozi su samo za razvoj. Prijava kroz API je dostupna. Windows verzija podržava prijavu administratora, pregled poslovanja i rad sa zahtjevima. Lozinke u bazi su BCrypt hash vrijednosti. Testni podaci uključuju 12 terena, 7.560 satnih termina od 14 dana prije do 30 dana poslije inicijalizacije, 228 rezervacija, 216 pokušaja naplate, 12 povrata i 156 recenzija. Posljednjih 12 završenih rezervacija u početnim podacima omogućava testiranje ocjenjivanja. Galerije koriste lokalne SVG ilustracije. Podaci s prefiksom DEMO predstavljaju historiju za testiranje izvještaja i ne smiju se slati PayPal servisu. Za Sandbox kreirati novu rezervaciju prema uputama niže.
 
 Worker obrađuje RabbitMQ poruke u zasebnom procesu. Za razvoj koristiti Compose prema uputama ispod.
 
