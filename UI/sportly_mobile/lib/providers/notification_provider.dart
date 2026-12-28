@@ -11,7 +11,7 @@ class Notice {
   final bool read;
   Notice.fromJson(Json j)
     : id = j['id'],
-      title = j['title'],
+      title = (j['title'] as String).replaceFirst(RegExp(r' #\d+$'), ''),
       body = j['body'],
       created = DateTime.parse(j['createdUtc']).toLocal(),
       read = j['readUtc'] != null;

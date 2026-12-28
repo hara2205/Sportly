@@ -2,7 +2,27 @@
 
 Seminarski rad iz Razvoja softvera II za 2025/26. Sportly povezuje korisnike koji rezervišu sportske terene s administratorima sportskih centara.
 
-## Plan prema prijavi
+## Pokretanje za pregled rada
+
+| Aplikacija | Korisničko ime | Lozinka |
+|---|---|---|
+| Windows | desktop | test |
+| Android | mobile | test |
+
+1. Preuzmite izvorni kod za isti tag kao i build. Raspakujte ZIP s aplikacijama u zaseban direktorij. Potrebni su Docker Desktop s Linux kontejnerima i Android emulator.
+2. Ako su priložene arhive `.env-tajne.zip`, raspakujte svaku u njen direktorij koristeći 7-Zip i šifru s DLWMS-a. Provjerite da postoje `.env` uz `docker-compose.yml` i `Sportly.WebAPI/.env`. Za samostalnu pripremu slijedite upute za lokalnu konfiguraciju i Docker ispod.
+3. Pregledajte [Microsoftove uslove](https://go.microsoft.com/fwlink/?linkid=857698). Nakon prihvatanja koristite `ACCEPT_EULA=Y` u korijenskom `.env`. U korijenu pokrenite `docker compose up --build -d`, pa `docker compose ps -a`. Servis `init` nakon migracija i demo podataka treba završiti kodom 0. Sačekajte da `api` i `worker` budu pokrenuti.
+4. Pokrenite `Release/sportly_desktop.exe` iz raspakovanog direktorija zajedno s DLL datotekama i folderom `data`. Desktop release se spaja na `http://localhost:5000`.
+5. Instalirajte `app-release.apk` na pokrenuti Android emulator. API je na `http://10.0.2.2:5000`. Za povratak iz PayPal preglednika pokrenite `adb reverse tcp:5000 tcp:5000`. Koristite isključivo Personal Sandbox kupca odvojenog od prodavca. Za test bez PayPala odaberite plaćanje u centru.
+6. Za provjeru rezervacije otvorite **Rezervacije** na desktopu. Klijent vidi promjenu u **Moje rezervacije** i putem zvona na početnom ekranu. Testne poruke dostupne su u [Mailpitu](http://localhost:8025).
+
+### Izrada paketa za predaju
+
+Iz čiste kopije repozitorija u PowerShellu pokrenite `./Documentation/Build-Release.ps1` uz Flutter, Android SDK i Visual Studio s podrškom za C++. Skripta čisti generisane foldere oba klijenta, analizira kod, pokreće Flutter testove i gradi release verzije. `-PackageOnly` koristite samo za već pripremljene release buildove. ZIP nastaje u `Sportly-builds` pored repozitorija. Za novu provjeru istog dana odaberite drugi direktorij parametrom `-OutputDirectory`.
+
+Prije objave testirajte obje aplikacije iz raspakovanog ZIP-a. Na nacrt GitHub Releasea dodajte samo `fit-build-YYYY-MM-DD.zip`. Provjerite tag, sadržaj i postavku Immutable Releases prije objavljivanja. Na DLWMS predajte link na objavljeni release i šifru arhiva konfiguracije.
+
+## Funkcionalnosti
 
 - Flutter za Android — pretraga terena, kalendar dostupnosti, rezervacije, PayPal, historija, otkazivanje i refundacije, preporuke po kosinusnoj sličnosti i obavijesti.
 - Flutter za Windows — pregled poslovanja, upravljanje terenima, terminima, cijenama, rezervacijama i refundacijama te PDF izvještaji.

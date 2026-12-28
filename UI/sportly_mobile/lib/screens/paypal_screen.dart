@@ -79,7 +79,7 @@ class _Payment extends State<PayPalScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Dovršiti uplatu?'),
         content: Text(
-          'Rezervacija #${b.id} · ${euros(b.amount)}\nPayPal Sandbox koristi testni novac.',
+          '${b.court} · ${euros(b.amount)}\nPayPal Sandbox koristi testni novac.',
         ),
         actions: [
           TextButton(
@@ -127,7 +127,7 @@ class _Payment extends State<PayPalScreen> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text('Rezervacija #${widget.id}', style: heading),
+              const Text('Plaćanje rezervacije', style: heading),
               if (b != null) ...[
                 Text(b.court),
                 Text('Ukupno ${euros(b.amount)}', style: heading),

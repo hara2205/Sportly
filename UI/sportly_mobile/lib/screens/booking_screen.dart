@@ -143,9 +143,7 @@ class _BookingScreen extends State<BookingScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(
-            booking == null
-                ? 'Pregled rezervacije'
-                : 'Rezervacija #${booking.id}',
+            booking == null ? 'Pregled rezervacije' : 'Detalji rezervacije',
           ),
           automaticallyImplyLeading: !busy,
         ),

@@ -164,7 +164,7 @@ void main() {
         expect(find.text('Termin je zauzet.'), findsOneWidget);
         return;
       }
-      expect(find.text('Rezervacija #42'), findsOneWidget);
+      expect(find.text('Detalji rezervacije'), findsOneWidget);
       expect(find.text('Status · Na čekanju'), findsOneWidget);
       await tap('Provjeri status');
       expect(find.text('Plaćeno'), findsOneWidget);

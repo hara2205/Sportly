@@ -53,7 +53,7 @@ class _BookingsState extends State<BookingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Otkazati rezervaciju #${b.id}?'),
+        title: const Text('Otkazati rezervaciju?'),
         content: Text(
           '${b.court}\n${when(b)}\n\n${b.paid ? "Otkazivanjem se pokreće zahtjev za povrat ${euros(b.amount)}." : "Termin će ponovo biti slobodan."}',
         ),
@@ -74,8 +74,7 @@ class _BookingsState extends State<BookingsScreen> {
     String message;
     try {
       final updated = await api.cancel(b.id);
-      message =
-          'Rezervacija #${b.id} je otkazana. ${updated.refundLabel ?? ""}';
+      message = 'Rezervacija je otkazana. ${updated.refundLabel ?? ""}';
     } on ApiError catch (e) {
       message = e.message;
     } catch (_) {
@@ -114,7 +113,7 @@ class _BookingsState extends State<BookingsScreen> {
           children: [
             Row(
               children: [
-                Text('#${b.id}'),
+                const Icon(Icons.event_outlined, color: navy, size: 20),
                 const Spacer(),
                 Text(
                   b.label,
