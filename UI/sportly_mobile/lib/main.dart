@@ -1,3 +1,4 @@
+import 'providers/notification_provider.dart';
 import 'providers/paypal_provider.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +27,9 @@ class SportlyMobile extends StatelessWidget {
       ),
       ChangeNotifierProvider(
         create: (c) => CourtProvider(c.read<AuthProvider>()),
+      ),
+      ChangeNotifierProvider(
+        create: (c) => NotificationProvider(c.read<AuthProvider>()),
       ),
       Provider(create: (c) => PayPalProvider(c.read<BookingProvider>())),
     ],

@@ -27,6 +27,7 @@ void main() {
     await t.pumpWidget(
       SportlyMobile(
         client: MockClient((r) async {
+          if (r.url.path == '/api/Notifications/unread-count') return ok(0);
           if (r.url.path.endsWith('/login')) {
             return ok({'token': 'abc', 'role': 'Client', 'profile': profile});
           }
@@ -111,6 +112,7 @@ void main() {
     await t.pumpWidget(
       SportlyMobile(
         client: MockClient((r) async {
+          if (r.url.path == '/api/Notifications/unread-count') return ok(0);
           if (r.url.path.endsWith('/login')) {
             return ok({'token': 'abc', 'role': 'Client', 'profile': profile});
           }

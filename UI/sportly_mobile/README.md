@@ -1,6 +1,10 @@
 # Sportly Mobile
 
-Android aplikacija za klijente. Prva faza obuhvata prijavu, registraciju, uređivanje profila i oporavak računa. Nakon prijave otvara se profil. Katalog i rezervacije su u planu za naredne faze.
+Android aplikacija za klijente. Nakon prijave otvara se početna stranica s preporukama i pretragom. U kartici **Tereni** odaberite teren i slobodan termin, zatim plaćanje u centru ili PayPal Sandbox. Demo ilustracije su SVG, a galerija podržava i fotografije.
+
+U kartici **Rezervacije** možete filtrirati rezervacije po statusu, nastaviti nezavršeno plaćanje i otkazati termin najkasnije 24 sata prije početka. Za plaćeni termin pratite status povrata. Nakon završetka termina i evidentiranja rezervacije kao završene odaberite **Ocijeni teren**, dodijelite 1–5 zvjezdica i po želji unesite komentar. Za istu rezervaciju možete objaviti jednu recenziju.
+
+Zvono na početnoj stranici otvara obavijesti. Dodirnite nepročitanu obavijest da je označite kao pročitanu. Aplikacija svakih 30 sekundi provjerava broj nepročitanih na početnoj stranici ili osvježava prvu stranicu otvorenih obavijesti dok je u prvom planu. Za trenutno osvježavanje povucite listu prema dolje.
 
 ## Lokalno pokretanje
 

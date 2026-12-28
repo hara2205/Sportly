@@ -1,3 +1,6 @@
+import 'notifications_screen.dart';
+import '../layouts/court_image.dart';
+
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -95,6 +98,8 @@ class _Courts extends State<CourtScreen> {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
+                        Spacer(),
+                        NoticeBell(),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -295,7 +300,7 @@ class _CardState extends State<CourtCard> {
                   : FutureBuilder<Uint8List>(
                       future: image,
                       builder: (_, s) => s.hasData
-                          ? Image.memory(
+                          ? courtImage(
                               s.requireData,
                               fit: BoxFit.cover,
                               semanticLabel: c.name,

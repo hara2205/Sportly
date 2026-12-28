@@ -1,3 +1,5 @@
+import '../layouts/court_image.dart';
+
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -101,7 +103,7 @@ class _Overview extends State<Overview> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 return InteractiveViewer(
-                  child: Image.memory(
+                  child: courtImage(
                     s.requireData,
                     fit: BoxFit.contain,
                     semanticLabel: '${widget.court.name}, fotografija ${i + 1}',

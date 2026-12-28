@@ -251,7 +251,7 @@ Ova opcija provjerava aktivnog potrošača na RabbitMQ redu sportly.notification
 
 ## Sportly Mobile za Android
 
-[Pokretanje i testiranje mobilne aplikacije](UI/sportly_mobile/README.md) obuhvata registraciju, prijavu, profil i lozinke. Klijentski dio za rezervacije je u izradi.
+[Pokretanje i testiranje mobilne aplikacije](UI/sportly_mobile/README.md) obuhvata registraciju, prijavu, profil, preporuke, pretragu terena, rezervacije, plaćanje, otkazivanje, recenzije i obavijesti.
 
 ## Sportly Desktop za Windows
 

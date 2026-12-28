@@ -39,6 +39,15 @@ class BookingProvider extends BaseProvider<Booking> {
   Future<Booking> cancel(int id) async =>
       decode(read(await send('Bookings/$id/cancel', method: 'POST', body: {})));
 
+  Future<Booking> review(int id, int rating, String body) async => decode(
+    read(
+      await send(
+        'Bookings/$id/review',
+        method: 'POST',
+        body: {'rating': rating, 'body': body},
+      ),
+    ),
+  );
   // A lost response must not trigger another POST.
   Future<Booking?> existing(int court, String date, int slot) async {
     for (int page = 1; ; page++) {

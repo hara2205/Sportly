@@ -25,6 +25,7 @@ void main() {
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
     final client = MockClient((r) async {
+      if (r.url.path == '/api/Notifications/unread-count') return ok(0);
       if (r.url.path.endsWith('/login')) {
         return ok({'token': 'demo', 'role': 'Client', 'profile': profile});
       }
@@ -70,6 +71,7 @@ void main() {
       await t.pumpWidget(
         SportlyMobile(
           client: MockClient((r) async {
+            if (r.url.path == '/api/Notifications/unread-count') return ok(0);
             expect(r.url.path, '/api/auth/register');
             expect(
               (jsonDecode(r.body) as Map).keys,
@@ -141,6 +143,7 @@ void main() {
     final code = 'A' * 48;
     final auth = AuthProvider(
       MockClient((r) async {
+        if (r.url.path == '/api/Notifications/unread-count') return ok(0);
         expect(r.headers['Authorization'], isNull);
         expect(r.headers['X-Recovery-Code'], code);
         expect(r.url.path, '/api/auth/reset-password');

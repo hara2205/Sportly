@@ -1,3 +1,5 @@
+import 'review_dialog.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -141,6 +143,25 @@ class _BookingsState extends State<BookingsScreen> {
                 color: b.refund == 3 ? Colors.red.shade800 : teal,
               ),
             ),
+            if (b.hasReview)
+              const Text('Recenzija objavljena')
+            else if (b.canReview)
+              TextButton.icon(
+                icon: const Icon(Icons.star_outline),
+                label: const Text('Ocijeni teren'),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final saved = await showDialog<bool>(
+                          context: context,
+                          barrierDismissible: false,
+                          builder: (_) => ReviewDialog(b),
+                        );
+                        if (saved == true && mounted) {
+                          await load();
+                        }
+                      },
+              ),
             if (active && !b.canCancel)
               const Padding(
                 padding: EdgeInsets.only(top: 8),

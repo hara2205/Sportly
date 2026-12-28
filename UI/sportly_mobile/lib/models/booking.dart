@@ -21,7 +21,7 @@ class Booking {
   final num amount;
   final bool paid;
   final DateTime? start;
-  final bool canCancel;
+  final bool canCancel, canReview, hasReview;
   final int? refund;
   String? get refundLabel => switch (refund) {
     1 => 'Povrat na čekanju',
@@ -40,6 +40,8 @@ class Booking {
       paid = j['isPaid'],
       start = DateTime.tryParse(j['startUtc'] ?? '')?.toLocal(),
       canCancel = (j['allowedActions'] as List?)?.contains('Cancel') ?? false,
+      canReview = (j['allowedActions'] as List?)?.contains('Review') ?? false,
+      hasReview = j['hasReview'] ?? false,
       refund = j['refundStatusId'],
       deadline = DateTime.tryParse(j['holdUntilUtc'] ?? '')?.toLocal();
   String get label => switch (status) {

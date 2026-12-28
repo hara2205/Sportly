@@ -113,8 +113,10 @@ public static class DemoData
             if (state == Completed)
             {
                 Record(Confirmed, Completed, null, slot.StartUtc.AddHours(1), "Termin završen");
-                db.Add(new Review { BookingId = booking.Id, Rating = 3+(index-offset)%3,
-                    Body = "Termin je održan prema rasporedu.", CreatedUtc = slot.StartUtc.AddHours(2) });
+                // Leave the latest completed bookings available for the mobile review demo.
+                if (offset < -1)
+                    db.Add(new Review { BookingId = booking.Id, Rating = 3+(index-offset)%3,
+                        Body = "Termin je održan prema rasporedu.", CreatedUtc = slot.StartUtc.AddHours(2) });
             }
             if (state == Cancelled)
                 Record(refunded ? Confirmed : Pending, Cancelled, rejected ? admin.Id : refunded ? client.Id : null,
